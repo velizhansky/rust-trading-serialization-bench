@@ -51,6 +51,8 @@ pub struct EnvironmentInfo {
     /// Smallest non-zero interval seen between two consecutive clock reads: the
     /// cost of a read or the step of the clock, whichever is larger.
     pub timer_resolution_ns: u64,
+    /// Measured latencies are multiples of this step (10 ns on EPYC 9R14).
+    pub clock_step_ns: u64,
     /// What the benchmark records when nothing runs between its two clock reads.
     /// Part of every latency; the round trip contains it twice.
     pub empty_interval_p50_ns: u64,
@@ -116,6 +118,7 @@ pub fn capture_environment() -> EnvironmentInfo {
         )
         .unwrap_or_else(|| "unknown".to_string()),
         timer_resolution_ns: measure_timer_resolution(),
+        clock_step_ns: clock_step(&measure_varied_intervals()),
         empty_interval_p50_ns: empty_interval.median_ns,
         empty_interval_mean_ns: empty_interval.mean_ns,
         empty_interval_zero_share: empty_interval.zero_share,
@@ -424,6 +427,35 @@ fn measure_timer_resolution() -> u64 {
         }
     }
     if min_delta == u64::MAX { 0 } else { min_delta }
+}
+
+/// Intervals of many different lengths, up to a few hundred nanoseconds.
+fn measure_varied_intervals() -> Vec<u64> {
+    (0..10_000u64)
+        .map(|n| {
+            let start = Instant::now();
+            for i in 0..n % 500 {
+                std::hint::black_box(i);
+            }
+            start.elapsed().as_nanos() as u64
+        })
+        .collect()
+}
+
+/// Largest step (up to 100 ns) such that 99% of the intervals are its multiples.
+/// A tenth of the step is allowed for rounding to whole nanoseconds.
+pub fn clock_step(intervals: &[u64]) -> u64 {
+    let is_multiple = |interval: u64, step: u64| {
+        let rest = interval % step;
+        rest.min(step - rest) * 10 <= step
+    };
+    (2..=100)
+        .rev()
+        .find(|&step| {
+            let multiples = intervals.iter().filter(|&&i| is_multiple(i, step)).count();
+            multiples * 100 >= intervals.len() * 99
+        })
+        .unwrap_or(1)
 }
 
 fn measure_empty_interval() -> LatencyStats {

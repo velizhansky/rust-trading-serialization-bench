@@ -5,7 +5,7 @@ set -euo pipefail
 # Benchmark Environment Setup (Section IV-D)
 #
 # Run once on a fresh bare-metal server with Ubuntu 24.04 (x86-64 or ARM).
-# Configures CPU governor, Turbo Boost, interrupt isolation,
+# Configures CPU governor, Turbo Boost, idle states, interrupts,
 # installs Rust, and builds the project in release mode.
 #
 # Requires root/sudo for hardware configuration steps.
@@ -23,7 +23,7 @@ echo "=== Benchmark Environment Setup ==="
 echo ""
 
 # --- 1. System updates & essentials ---
-echo "[1/7] Installing system packages..."
+echo "[1/8] Installing system packages..."
 if command -v apt-get &>/dev/null; then
     sudo apt-get update -qq
     # protobuf-compiler provides 'protoc', needed by build.rs ('flatc' is built below)
@@ -52,7 +52,7 @@ echo "  $(flatc --version)"
 
 # --- 2. Install Rust, exactly RUST_VERSION ---
 if [[ "$(rustc --version 2>/dev/null)" != "rustc $RUST_VERSION "* ]]; then
-    echo "[2/7] Installing Rust $RUST_VERSION..."
+    echo "[2/8] Installing Rust $RUST_VERSION..."
     curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain "$RUST_VERSION"
     # shellcheck source=/dev/null
     source "$HOME/.cargo/env"
@@ -63,11 +63,11 @@ if [[ "$(rustc --version 2>/dev/null)" != "rustc $RUST_VERSION "* ]]; then
     fi
     echo "  Rust installed: $(rustc --version)"
 else
-    echo "[2/7] Rust already installed: $(rustc --version)"
+    echo "[2/8] Rust already installed: $(rustc --version)"
 fi
 
 # --- 3. CPU governor → performance (Section IV-D.2) ---
-echo "[3/7] Setting CPU governor to 'performance'..."
+echo "[3/8] Setting CPU governor to 'performance'..."
 GOVERNOR_PATH="/sys/devices/system/cpu/cpu${BENCH_CORE}/cpufreq/scaling_governor"
 if [[ -f "$GOVERNOR_PATH" ]]; then
     CURRENT=$(cat "$GOVERNOR_PATH")
@@ -85,7 +85,7 @@ else
 fi
 
 # --- 4. Disable Turbo Boost (Section IV-D.2) ---
-echo "[4/7] Disabling Turbo Boost..."
+echo "[4/8] Disabling Turbo Boost..."
 TURBO_PSTATE="/sys/devices/system/cpu/intel_pstate/no_turbo"
 TURBO_CPUFREQ="/sys/devices/system/cpu/cpufreq/boost"
 if [[ -f "$TURBO_PSTATE" ]]; then
@@ -103,8 +103,29 @@ else
     echo "  No Turbo Boost switch on this machine (expected on ARM servers)"
 fi
 
-# --- 5. Keep device interrupts away from the bench core ---
-echo "[5/7] Moving interrupts off the benchmark core..."
+# --- 5. Remove wake-up and interrupt delays ---
+# An idle core in deep sleep needs up to 190 us (C6 on Xeon) to wake up, and by default
+# the network card holds packets back for tens of microseconds. Together this is several
+# times longer than a round trip between two servers in the network experiment.
+echo "[5/8] Disabling deep sleep of idle cores and delayed network interrupts..."
+DEEP_SLEEP=$(awk '$1 > 10 {path = FILENAME; sub(/latency$/, "disable", path); print path}' \
+    /sys/devices/system/cpu/cpu*/cpuidle/state*/latency 2>/dev/null || true)
+if [[ -n "$DEEP_SLEEP" ]]; then
+    # shellcheck disable=SC2086
+    echo 1 | sudo tee $DEEP_SLEEP > /dev/null
+    echo "  Deep sleep states disabled: $(echo "$DEEP_SLEEP" | wc -l)"
+else
+    echo "  No deep sleep states on this machine"
+fi
+INTERFACE=$(ip -o route show default 2>/dev/null | awk '{print $5; exit}')
+if [[ -n "$INTERFACE" ]] && sudo ethtool -C "$INTERFACE" adaptive-rx off rx-usecs 0 tx-usecs 0; then
+    echo "  $INTERFACE: interrupts are sent without delay"
+else
+    echo "  WARNING: could not change the interrupt delay of '${INTERFACE:-no interface}'"
+fi
+
+# --- 6. Keep device interrupts away from the bench core ---
+echo "[6/8] Moving interrupts off the benchmark core..."
 if command -v systemctl &>/dev/null && systemctl is-active --quiet irqbalance 2>/dev/null; then
     sudo systemctl stop irqbalance
     sudo systemctl disable irqbalance
@@ -142,8 +163,8 @@ print(f"  Interrupts moved off CPUs {sorted(bench)}: {moved}, cannot be moved: {
 PY
 fi
 
-# --- 6. Build the benchmark (release mode) ---
-echo "[6/7] Building benchmark (release mode)..."
+# --- 7. Build the benchmark (release mode) ---
+echo "[7/8] Building benchmark (release mode)..."
 if [[ -f "Cargo.toml" ]]; then
     cargo build --release --locked 2>&1 | tail -1
     echo "  Build complete"
@@ -151,8 +172,8 @@ else
     echo "  WARNING: Cargo.toml not found. Run this script from the project root."
 fi
 
-# --- 7. Verify ---
-echo "[7/7] Verifying environment..."
+# --- 8. Verify ---
+echo "[8/8] Verifying environment..."
 echo ""
 echo "=== Environment Summary ==="
 

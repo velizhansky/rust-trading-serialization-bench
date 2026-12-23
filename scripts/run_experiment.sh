@@ -218,12 +218,14 @@ if commit == head:
 else:
     print(f"  [WARN] Binary {build}, the repository is at {head or 'an unknown commit'}")
 empty = f"a measurement of nothing takes {env['empty_interval_mean_ns']:.1f} ns on average"
-zero = env["empty_interval_zero_share"]
+zero, step = env["empty_interval_zero_share"], env["clock_step_ns"]
 if zero == 0:
-    print(f"  [OK] Clock: {empty}")
+    print(f"  [OK] Clock: step {step} ns, {empty}")
+    if step > 1:
+        print(f"  [INFO] Percentiles are multiples of {step} ns, which matters for the fastest operations")
 else:
-    print(f"  [WARN] Clock is coarse: {empty} and reads 0 in {zero:.0%} of cases."
-          " Percentiles of the fastest operations will be multiples of its step.")
+    print(f"  [WARN] Clock is coarse: step {step} ns, {empty} and reads 0 in {zero:.0%} of cases."
+          " Percentiles of the fastest operations will be multiples of the step.")
 PY
 }
 
@@ -308,6 +310,18 @@ case "$TURBO" in
   ENABLED)  echo "  [WARN] Turbo Boost is ENABLED. Disable for stable measurements." ;;
   *)        echo "  [INFO] Turbo Boost: no kernel switch on this machine" ;;
 esac
+
+# Deep sleep of idle cores adds hundreds of microseconds to network round trips.
+DEEP_SLEEP=$(awk '$1 > 10 {path = FILENAME; sub(/latency$/, "disable", path); print path}' \
+  /sys/devices/system/cpu/cpu*/cpuidle/state*/latency 2>/dev/null || true)
+if [[ -z "$DEEP_SLEEP" ]]; then
+  echo "  [INFO] Deep sleep of idle cores: the kernel reports no such states"
+# shellcheck disable=SC2086
+elif grep -q 0 $DEEP_SLEEP; then
+  echo "  [WARN] Idle cores may enter deep sleep. Run setup_environment.sh before network runs."
+else
+  echo "  [OK] Deep sleep of idle cores: disabled"
+fi
 
 # Other hardware threads of the benchmark core must stay idle: they share its
 # execution units and L1/L2 caches.

@@ -1,3 +1,4 @@
+use rust_trading_serialization_bench::evaluation::environment::clock_step;
 use rust_trading_serialization_bench::evaluation::metrics::{
     LatencyRecorder, RunResult, SizeRecorder,
 };
@@ -217,4 +218,21 @@ fn test_csv_header_column_count() {
         "CSV header should have 57 columns, got {}",
         columns.len()
     );
+}
+
+#[test]
+fn test_clock_step() {
+    // Interval between two reads of a clock that advances by `step`, in whole nanoseconds.
+    let intervals = |step: f64| -> Vec<u64> {
+        let read = |time: f64| ((time / step).floor() * step) as u64;
+        (0..10_000)
+            .map(|n| (f64::from(n) * 37.3, 20.0 + f64::from(n % 300)))
+            .map(|(start, length)| read(start + length) - read(start))
+            .collect()
+    };
+    assert_eq!(clock_step(&intervals(0.3)), 1); // Xeon
+    assert_eq!(clock_step(&intervals(0.95)), 1); // Graviton
+    assert_eq!(clock_step(&intervals(10.0)), 10); // EPYC
+    assert_eq!(clock_step(&intervals(10.0002)), 10); // the same, not calibrated exactly
+    assert!((41..=43).contains(&clock_step(&intervals(125.0 / 3.0)))); // Apple
 }

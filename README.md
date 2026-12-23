@@ -75,7 +75,7 @@ Full factorial: **6 protocols × 7 scenarios × 30 seeds = 1,260 independent run
 ├── tests/
 │   ├── serialization_correctness.rs  # Roundtrip, edge cases, access, SBE layout (19 tests)
 │   ├── scenarios_validation.rs       # Determinism, distributions, ranges (11 tests)
-│   ├── metrics_validation.rs         # TAR, LSC, percentiles, CSV format (10 tests)
+│   ├── metrics_validation.rs         # TAR, LSC, percentiles, CSV format, clock step (11 tests)
 │   └── runner_validation.rs          # Measurement phases, access modes, per-type stats, network (10 tests)
 ├── scripts/
 │   ├── setup_environment.sh   # One-time server setup (governor, turbo, packages)
@@ -123,7 +123,7 @@ Alternatively, run the automated setup:
 sudo bash scripts/setup_environment.sh
 ```
 
-This installs all packages, configures the CPU governor to `performance`, disables Turbo Boost, stops `irqbalance`, moves device interrupts off the benchmark core, and builds the project. The governor, Turbo Boost and interrupt settings do not survive a reboot: run the script again after one.
+This installs all packages, configures the CPU governor to `performance`, disables Turbo Boost, deep sleep of idle cores and delayed network interrupts, stops `irqbalance`, moves device interrupts off the benchmark core, and builds the project. Apart from the packages and the build, these settings do not survive a reboot: run the script again after one.
 
 ## Build
 
@@ -150,11 +150,11 @@ java --add-opens java.base/jdk.internal.misc=ALL-UNNAMED \
 cargo test
 ```
 
-The test suite (50 tests) validates:
+The test suite (51 tests) validates:
 
 - **Serialization correctness**: roundtrip encode→decode for all 6 protocols × 3 message types on generated messages and edge cases (integer limits, empty and non-ASCII strings, empty and deep order books), the access path used in the benchmark, and the SBE wire layout
 - **Scenario generation**: determinism across runs, correct message counts, mixed workload distribution within tolerance, burst traffic structure, OrderBook-Large depth range (70–100 levels), symbol/client_order_id string length ranges, shared instrument ID set across message types
-- **Metrics**: percentile accuracy, tail amplification ratio computation, jitter coefficient, LSC (MAD/median) exact computation and CV fallback, round-trip histogram additivity, CSV column count consistency
+- **Metrics**: percentile accuracy, tail amplification ratio computation, jitter coefficient, LSC (MAD/median) exact computation and CV fallback, round-trip histogram additivity, CSV column count consistency, clock step detection
 - **Runner**: measurement phase ordering, amplification computation, throughput no-wrap-around invariant, corpus exhaustion flag consistency, network runs over loopback for every protocol
 
 ## Reproducing the Experiment
@@ -174,7 +174,7 @@ The March 2026 experiment (1,050 runs) took about 20 minutes on an Intel Core i7
 The orchestrator:
 - Runs each (protocol, scenario, seed) combination as a separate process via `taskset -c 2`
 - Randomizes the order in blocks: all protocols for one (scenario, seed) run back to back, with blocks and protocols shuffled; the order is saved to `run_order.txt`
-- Performs pre-flight checks: binary matches the repository, smoke test, clock, CPU governor, Turbo Boost
+- Performs pre-flight checks: binary matches the repository, smoke test, clock, CPU governor, Turbo Boost, deep sleep
 - Reports progress every 10 runs with estimated time remaining
 - Checks that every planned run left its CSV and JSON, merges the CSVs into `all_runs.csv` and copies `environment.json`
 - Supports `--resume` to continue after interruption. A directory whose `run_order.txt` differs from the requested plan is refused, so runs of two experiments never mix
@@ -325,7 +325,7 @@ Each run also writes a JSON file with the same metrics. For the mixed scenarios 
 
 Hardware/software metadata captured programmatically at experiment start. Includes CPU model, cache hierarchy, OS/kernel versions, Rust compiler version, optimization settings, CPU governor and Turbo Boost state, clock source, the commit the binary was built from, and exact dependency versions parsed from `Cargo.lock`.
 
-`timer_resolution_ns` is the smallest non-zero interval between two clock reads in a row, so it includes the cost of a read. `empty_interval_*` is what the benchmark records when nothing runs between its two reads. This time is part of every latency, and the round trip contains it twice.
+`timer_resolution_ns` is the smallest non-zero interval between two clock reads in a row, so it includes the cost of a read. `clock_step_ns` is the step in which the clock advances: 1 ns or less on Xeon and Graviton, where it is recorded as 1, but 10 ns on EPYC, so there every latency is a multiple of 10 ns. `empty_interval_*` is what the benchmark records when nothing runs between its two reads. This time is part of every latency, and the round trip contains it twice.
 
 ## Measurement Procedure
 
@@ -345,6 +345,8 @@ Every message is encoded into a new buffer, and the result is the buffer that th
 - **CPU governor**: set to `performance` (frequency scaling disabled)
 - **Turbo Boost**: disabled (constant clock frequency)
 - **Process isolation**: each run is a separate OS process (clean allocator state)
+- **Idle states**: those with a wake-up time above 10 µs disabled (C6 on Xeon, C2 on EPYC). With C6 enabled, a network round trip on a trial Xeon server took 330 µs instead of 56 µs
+- **Network interrupts**: sent without delay (`ethtool -C <interface> adaptive-rx off rx-usecs 0 tx-usecs 0`)
 - **Interrupt isolation**: `irqbalance` disabled, device interrupts moved off the benchmark core and its second hardware thread (except those the kernel does not let move)
 - **Compiler optimization**: `opt-level = 3`, LTO = thin, `codegen-units = 1`
 - **Dead code prevention**: `std::hint::black_box()` on all decode/access results
