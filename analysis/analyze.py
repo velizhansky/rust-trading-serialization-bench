@@ -5,6 +5,12 @@ Main analysis pipeline for serialization benchmark results.
 Usage:
     python analysis/analyze.py --input results/XXXXXXXX/all_runs.csv --output analysis/output/
 
+    Several machines (each gets its own subdirectory, plus a comparison):
+    python analysis/analyze.py --input Xeon=xeon/all_runs.csv EPYC=epyc/all_runs.csv
+
+    Other experiments, with the same machine names:
+    python analysis/analyze.py --input ... --partial ... --load ... --network ...
+
 Steps:
     1. Load and validate all_runs.csv
     2. Compute aggregated metrics with BCa CI (10,000 resamples)
@@ -13,7 +19,11 @@ Steps:
     5. Run Monte Carlo robustness (10,000 Dirichlet samples)
     6. Generate LaTeX tables
     7. Generate plots (if matplotlib available)
-    8. Print summary report
+    8. Test differences between protocols (paired Wilcoxon, Holm)
+    9. Repeat the ranking with other methods, inputs and weights
+   10. Analyze the other experiments, if given
+   11. Print summary report
+   12. Compare machines, if there are several
 """
 
 import argparse
@@ -26,8 +36,9 @@ import pandas as pd
 # Add parent directory to path for imports
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from lib.bootstrap import bca_bootstrap_ci
+from lib import experiments
 from lib.scoring import (
+    EXPECTED_RUNS,
     METRIC_NAMES,
     PROTOCOL_ORDER,
     SCENARIO_ORDER,
@@ -39,6 +50,8 @@ from lib.scoring import (
     compute_all_profile_scores,
 )
 from lib.sensitivity import directional_sweep, monte_carlo_robustness
+from lib.ranking import ranking_variants, seed_robustness, weight_robustness
+from lib.significance import compare_machines, compare_protocols
 from lib.tables import (
     PROTOCOL_DISPLAY,
     SCENARIO_DISPLAY,
@@ -46,7 +59,16 @@ from lib.tables import (
     generate_detailed_scenario_table,
     generate_composite_score_table,
     generate_monte_carlo_table,
+    generate_significance_table,
+    generate_machine_rank_table,
+    generate_ranking_variants_table,
+    generate_weight_robustness_table,
 )
+
+try:
+    from lib import plots
+except ImportError:  # no matplotlib
+    plots = None
 
 
 def parse_args():
@@ -54,8 +76,18 @@ def parse_args():
         description="Analyze serialization benchmark results"
     )
     parser.add_argument(
-        "--input", required=True, help="Path to all_runs.csv"
+        "--input",
+        required=True,
+        nargs="+",
+        metavar="[NAME=]CSV",
+        help="all_runs.csv of the main experiment; NAME=CSV for each of several machines",
     )
+    for option, text in [
+        ("--partial", "all_runs.csv of the partial access experiment"),
+        ("--load", "all_runs.csv of the memory load experiment"),
+        ("--network", "all_runs.csv of network runs; repeat a NAME to combine files"),
+    ]:
+        parser.add_argument(option, nargs="+", default=[], metavar="[NAME=]CSV", help=text)
     parser.add_argument(
         "--output", default="analysis/output", help="Output directory"
     )
@@ -134,254 +166,91 @@ def print_summary(results, profile_scores, win_fractions):
         print(f"  {PROTOCOL_DISPLAY.get(protocol, protocol):12s}  {overall:.1f}%")
 
 
-def generate_plots(results, df, profile_scores, sweep_result, win_fractions, output_dir):
-    """Generate all plots. Gracefully skip if matplotlib unavailable."""
-    try:
-        import matplotlib
-
-        matplotlib.use("Agg")
-        import matplotlib.pyplot as plt
-    except ImportError:
-        print("matplotlib not available, skipping plots.")
-        return
-
-    plots_dir = os.path.join(output_dir, "plots")
-    os.makedirs(plots_dir, exist_ok=True)
-
-    # Colorblind-friendly palette (Wong palette)
-    COLORS = {
-        "json": "#E69F00",
-        "bincode": "#56B4E9",
-        "rkyv": "#009E73",
-        "protobuf": "#F0E442",
-        "flatbuffers": "#CC79A7",
-    }
-
-    protocols_present = [p for p in PROTOCOL_ORDER if any(r.protocol == p for r in results)]
-    scenarios_present = [s for s in SCENARIO_ORDER if any(r.scenario == s for r in results)]
-
-    # --- Plot 1: Tail latency profile (p50/p99/p99.9/p99.99) per scenario ---
-    for scenario in scenarios_present:
-        fig, ax = plt.subplots(figsize=(10, 5))
-        scenario_results = [r for r in results if r.scenario == scenario]
-        scenario_results.sort(
-            key=lambda r: PROTOCOL_ORDER.index(r.protocol)
-            if r.protocol in PROTOCOL_ORDER
-            else 99
+def warn_incomplete(summary, column):
+    """Names the rows that rest on fewer runs, or pairs of runs, than planned."""
+    keys = ["protocol", "scenario", "rate", "load_cores", "message_type"]
+    keys = [k for k in keys if k in summary]
+    short = summary[summary[column] != EXPECTED_RUNS].drop_duplicates(keys)
+    if not short.empty:
+        counts = ", ".join(str(n) for n in sorted(short[column].unique()))
+        print(
+            f"    WARNING: {counts} {column} instead of {EXPECTED_RUNS} in {len(short)} rows, "
+            f"first {'/'.join(str(short.iloc[0][k]) for k in keys)}"
         )
 
-        x = np.arange(len(scenario_results))
-        width = 0.2
-        percentiles = [
-            ("p50", lambda r: r.rt_p50_ns),
-            ("p99", lambda r: r.tlp),
-            ("p99.9", lambda r: r.rt_p999_ns),
-            ("p99.99", lambda r: r.rt_p9999_ns),
-        ]
 
-        for i, (label, getter) in enumerate(percentiles):
-            vals = [getter(r).median / 1000.0 for r in scenario_results]
-            ci_lo = [getter(r).ci_low / 1000.0 for r in scenario_results]
-            ci_hi = [getter(r).ci_high / 1000.0 for r in scenario_results]
-            yerr_lo = [max(0, v - lo) for v, lo in zip(vals, ci_lo)]
-            yerr_hi = [max(0, hi - v) for v, hi in zip(vals, ci_hi)]
-            ax.bar(
-                x + i * width,
-                vals,
-                width,
-                label=label,
-                yerr=[yerr_lo, yerr_hi],
-                capsize=2,
-                alpha=0.85,
+def analyze_other_experiments(df, input_path, extra, output_dir, args):
+    """Message types within S6 and S7, partial access, memory load and network."""
+    tables_dir = os.path.join(output_dir, "tables")
+
+    def save(name, summary, table, counted):
+        summary.to_csv(os.path.join(output_dir, f"{name}.csv"), index=False)
+        with open(os.path.join(tables_dir, f"{name}.tex"), "w") as f:
+            f.write(table(summary))
+        if not args.no_plots:
+            getattr(plots, name)(summary, os.path.join(output_dir, "plots"))
+        print(f"  {name}: {len(summary)} rows")
+        warn_incomplete(summary, counted)
+
+    types = experiments.load_message_types(df, os.path.dirname(input_path) or ".")
+    if types.empty:
+        print("  message_types: no per-type data next to the input")
+    else:
+        save(
+            "message_types",
+            experiments.summarize_message_types(types, args.resamples),
+            experiments.message_type_table,
+            "runs",
+        )
+        zero = types[types["tar"].isna()].groupby(["protocol", "scenario", "message_type"]).size()
+        for (protocol, scenario, message_type), runs in zero.items():
+            print(
+                f"    WARNING: {protocol}/{scenario}/{message_type}: median is 0 ns in {runs} "
+                f"runs, below the timer step, so its TAR is left out"
+            )
+    if extra["partial"]:
+        full, partial = experiments.load_conditions(extra["partial"][0], "access_mode")
+        save(
+            "partial_access",
+            experiments.compare_conditions(full, partial, ["decode_mean_ns", "decode_p99_ns"],
+                                           args.resamples),
+            experiments.partial_access_table,
+            "pairs",
+        )
+    if extra["load"]:
+        idle, load = experiments.load_conditions(extra["load"][0], "load_cores")
+        save(
+            "memory_load",
+            experiments.compare_conditions(
+                idle, load, ["rt_p50_ns", "rt_p99_ns", "rt_p999_ns"], args.resamples
+            ),
+            experiments.memory_load_table,
+            "pairs",
+        )
+    if extra["network"]:
+        network = pd.concat([pd.read_csv(path) for path in extra["network"]])
+        summary = experiments.summarize_network(network, args.resamples)
+        save("network", summary, experiments.network_table, "runs")
+        warn_incomplete(summary[summary["protocol"] != experiments.CONTROL], "pairs")
+        pairs = experiments.network_pairs(network, args.resamples)
+        if not pairs.empty:
+            pairs.to_csv(os.path.join(output_dir, "network_pairs.csv"), index=False)
+        for _, row in summary[summary["overloaded_runs"] > 0].iterrows():
+            print(
+                f"    WARNING: {row['protocol']}/{row['scenario']} did not sustain "
+                f"{row['rate']} messages/s in {row['overloaded_runs']} runs"
             )
 
-        ax.set_ylabel("Latency (μs)")
-        ax.set_title(f"Tail Latency Profile — {SCENARIO_DISPLAY.get(scenario, scenario)}")
-        ax.set_xticks(x + 1.5 * width)
-        ax.set_xticklabels(
-            [PROTOCOL_DISPLAY.get(r.protocol, r.protocol) for r in scenario_results],
-            rotation=15,
-        )
-        ax.legend()
-        ax.set_yscale("log")
-        fig.tight_layout()
-        fig.savefig(
-            os.path.join(plots_dir, f"tail_latency_{scenario}.png"), dpi=300
-        )
-        fig.savefig(
-            os.path.join(plots_dir, f"tail_latency_{scenario}.pdf")
-        )
-        plt.close(fig)
 
-    # --- Plot 2: TAR comparison across scenarios ---
-    fig, ax = plt.subplots(figsize=(12, 5))
-    x = np.arange(len(scenarios_present))
-    width = 0.15
-    for i, protocol in enumerate(protocols_present):
-        vals = []
-        errs_lo = []
-        errs_hi = []
-        for scenario in scenarios_present:
-            r = next(
-                (r for r in results if r.protocol == protocol and r.scenario == scenario),
-                None,
-            )
-            if r:
-                vals.append(r.tar.median)
-                errs_lo.append(r.tar.median - r.tar.ci_low)
-                errs_hi.append(r.tar.ci_high - r.tar.median)
-            else:
-                vals.append(np.nan)
-                errs_lo.append(0)
-                errs_hi.append(0)
-        ax.bar(
-            x + i * width,
-            vals,
-            width,
-            label=PROTOCOL_DISPLAY.get(protocol, protocol),
-            color=COLORS.get(protocol, "#999999"),
-            yerr=[errs_lo, errs_hi],
-            capsize=2,
-        )
-    ax.set_ylabel("TAR (p99/p50)")
-    ax.set_title("Tail Amplification Ratio by Scenario")
-    ax.set_xticks(x + width * (len(protocols_present) - 1) / 2)
-    ax.set_xticklabels(
-        [SCENARIO_DISPLAY.get(s, s) for s in scenarios_present], rotation=15
-    )
-    ax.legend(loc="upper right")
-    fig.tight_layout()
-    fig.savefig(os.path.join(plots_dir, "tar_comparison.png"), dpi=300)
-    fig.savefig(os.path.join(plots_dir, "tar_comparison.pdf"))
-    plt.close(fig)
-
-    # --- Plot 3: Directional sweep heatmap ---
-    if sweep_result:
-        w_vals = sweep_result["w_tlp_values"]
-        winners = sweep_result["winners"]
-
-        # Build matrix: rows=scenarios, cols=w_tlp values
-        protocol_to_idx = {p: i for i, p in enumerate(protocols_present)}
-        matrix = np.zeros((len(scenarios_present), len(w_vals)))
-        for si, scenario in enumerate(scenarios_present):
-            for wi, winner in enumerate(winners.get(scenario, [])):
-                matrix[si, wi] = protocol_to_idx.get(winner, -1)
-
-        fig, ax = plt.subplots(figsize=(10, 5))
-        cmap = plt.colormaps.get_cmap("Set2").resampled(len(protocols_present))
-        im = ax.imshow(matrix, aspect="auto", cmap=cmap, interpolation="nearest")
-
-        ax.set_xticks(range(len(w_vals)))
-        ax.set_xticklabels([f"{w:.2f}" for w in w_vals], rotation=45, fontsize=8)
-        ax.set_yticks(range(len(scenarios_present)))
-        ax.set_yticklabels(
-            [SCENARIO_DISPLAY.get(s, s) for s in scenarios_present], fontsize=9
-        )
-        ax.set_xlabel("w_TLP")
-        ax.set_title("Directional Sweep: Winning Protocol")
-
-        # Legend
-        handles = [
-            plt.Line2D(
-                [0], [0],
-                marker="s",
-                color="w",
-                markerfacecolor=cmap(i),
-                markersize=10,
-                label=PROTOCOL_DISPLAY.get(p, p),
-            )
-            for i, p in enumerate(protocols_present)
-        ]
-        ax.legend(handles=handles, loc="upper right", fontsize=8)
-        fig.tight_layout()
-        fig.savefig(os.path.join(plots_dir, "directional_sweep.png"), dpi=300)
-        fig.savefig(os.path.join(plots_dir, "directional_sweep.pdf"))
-        plt.close(fig)
-
-    # --- Plot 4: Monte Carlo robustness stacked bar ---
-    if win_fractions:
-        fig, ax = plt.subplots(figsize=(10, 5))
-        bottoms = np.zeros(len(scenarios_present))
-
-        for protocol in protocols_present:
-            fracs = [
-                win_fractions.get(protocol, {}).get(s, 0) * 100
-                for s in scenarios_present
-            ]
-            ax.bar(
-                range(len(scenarios_present)),
-                fracs,
-                bottom=bottoms,
-                label=PROTOCOL_DISPLAY.get(protocol, protocol),
-                color=COLORS.get(protocol, "#999999"),
-            )
-            bottoms += np.array(fracs)
-
-        ax.set_ylabel("Win Fraction (%)")
-        ax.set_title("Monte Carlo Robustness (10,000 Dirichlet Samples)")
-        ax.set_xticks(range(len(scenarios_present)))
-        ax.set_xticklabels(
-            [SCENARIO_DISPLAY.get(s, s) for s in scenarios_present], rotation=15
-        )
-        ax.legend(loc="upper right")
-        ax.set_ylim(0, 100)
-        fig.tight_layout()
-        fig.savefig(os.path.join(plots_dir, "monte_carlo_robustness.png"), dpi=300)
-        fig.savefig(os.path.join(plots_dir, "monte_carlo_robustness.pdf"))
-        plt.close(fig)
-
-    # --- Plot 5: Complexity scaling (OrderBook S3→S4→S5) ---
-    ob_scenarios = ["book_small", "book_medium", "book_large"]
-    ob_present = [s for s in ob_scenarios if s in scenarios_present]
-    if len(ob_present) >= 2:
-        fig, ax = plt.subplots(figsize=(8, 5))
-        ob_labels = {"book_small": "5 levels", "book_medium": "20 levels", "book_large": "100 levels"}
-        x_labels = [ob_labels.get(s, s) for s in ob_present]
-
-        for protocol in protocols_present:
-            vals = []
-            for scenario in ob_present:
-                r = next(
-                    (r for r in results if r.protocol == protocol and r.scenario == scenario),
-                    None,
-                )
-                if r:
-                    vals.append(r.tlp.median / 1000.0)
-                else:
-                    vals.append(np.nan)
-            ax.plot(
-                x_labels,
-                vals,
-                "o-",
-                label=PROTOCOL_DISPLAY.get(protocol, protocol),
-                color=COLORS.get(protocol, "#999999"),
-                linewidth=2,
-                markersize=6,
-            )
-
-        ax.set_ylabel("Round-trip p99 (μs)")
-        ax.set_xlabel("OrderBook Depth")
-        ax.set_title("Tail Latency Scaling with Message Complexity (RQ2)")
-        ax.legend()
-        ax.set_yscale("log")
-        fig.tight_layout()
-        fig.savefig(os.path.join(plots_dir, "complexity_scaling.png"), dpi=300)
-        fig.savefig(os.path.join(plots_dir, "complexity_scaling.pdf"))
-        plt.close(fig)
-
-    print(f"Plots saved to {plots_dir}/")
-
-
-def main():
-    args = parse_args()
-
+def analyze_machine(input_path, extra, output_dir, args):
+    """Full analysis of one machine. Returns (aggregated results, protocol comparison)."""
     # Create output directories
-    tables_dir = os.path.join(args.output, "tables")
+    tables_dir = os.path.join(output_dir, "tables")
     os.makedirs(tables_dir, exist_ok=True)
 
     # Step 1: Load and validate
     print("Loading data...")
-    df = load_runs(args.input)
+    df = load_runs(input_path)
     print(f"  Loaded {len(df)} rows")
 
     warnings = validate_runs(df)
@@ -399,6 +268,9 @@ def main():
         s for s in SCENARIO_ORDER if s in df["scenario"].unique()
     ]
 
+    if len(protocols_present) < 2:
+        sys.exit("Error: scores and tests compare protocols, the input has only one")
+
     # Step 2: Aggregated metrics with BCa CI
     print(f"\nComputing aggregated metrics (BCa, {args.resamples} resamples)...")
     results = compute_aggregated_results(df, n_resamples=args.resamples)
@@ -407,18 +279,21 @@ def main():
     # Step 3: Normalization and composite scores
     print("\nComputing normalization and composite scores...")
     normalized = normalize_metrics(results)
+    ranked = [s for s in scenarios_present if any(s == scored for _, scored in normalized)]
+    if not ranked:
+        sys.exit("Error: TAR or LSC is undefined in every scenario, the clock is too coarse")
     profile_scores = compute_all_profile_scores(normalized)
 
     # Step 4: Directional sweep
     print("\nRunning directional sweep (w_TLP: 0.0 → 0.6)...")
     sweep_result = directional_sweep(
-        normalized, scenarios_present, protocols_present
+        normalized, ranked, protocols_present
     )
 
     # Step 5: Monte Carlo robustness
     print(f"\nRunning Monte Carlo robustness ({args.mc_samples} Dirichlet samples)...")
     win_fractions = monte_carlo_robustness(
-        normalized, scenarios_present, protocols_present, n_samples=args.mc_samples
+        normalized, ranked, protocols_present, n_samples=args.mc_samples
     )
 
     # Step 6: LaTeX tables
@@ -447,12 +322,50 @@ def main():
     # Step 7: Plots
     if not args.no_plots:
         print("\nGenerating plots...")
-        generate_plots(
-            results, df, profile_scores, sweep_result, win_fractions, args.output
+        plots_dir = os.path.join(output_dir, "plots")
+        os.makedirs(plots_dir, exist_ok=True)
+        plots.main_experiment(
+            results, sweep_result, win_fractions, scenarios_present, ranked, protocols_present,
+            plots_dir,
         )
 
-    # Step 8: Summary
+    # Step 8: Significance
+    print("\nTesting differences between protocols...")
+    comparison = compare_protocols(df, n_resamples=args.resamples)
+    if comparison.empty:
+        sys.exit("Error: no two protocols ran on the same seeds")
+    comparison.to_csv(os.path.join(output_dir, "significance.csv"), index=False)
+    with open(os.path.join(tables_dir, "significance.tex"), "w") as f:
+        f.write(generate_significance_table(comparison))
+
+    # Step 9: Ranking robustness
+    print("\nRepeating the ranking with other methods and weights...")
+    variants = ranking_variants(results)
+    variants.to_csv(os.path.join(output_dir, "ranking_variants.csv"), index=False)
+    robustness = weight_robustness(results, n_samples=args.mc_samples)
+    robustness.to_csv(os.path.join(output_dir, "weight_robustness.csv"), index=False)
+    repeated = seed_robustness(df, n_resamples=args.resamples)
+    repeated.to_csv(os.path.join(output_dir, "seed_robustness.csv"), index=False)
+    if not repeated.empty:
+        print(
+            f"  Best protocol unchanged in {repeated['kept_fraction'].min():.1%} or more of the "
+            f"resampled experiments, over {repeated['scenario'].nunique()} scenarios and all profiles"
+        )
+    skipped = [s for s in ranked if s not in set(repeated["scenario"])]
+    if skipped:
+        print(f"  WARNING: not checked for {', '.join(skipped)}: protocols ran on different seeds")
+    with open(os.path.join(tables_dir, "ranking_variants.tex"), "w") as f:
+        f.write(generate_ranking_variants_table(variants))
+    with open(os.path.join(tables_dir, "weight_robustness.tex"), "w") as f:
+        f.write(generate_weight_robustness_table(robustness))
+
+    # Step 10: Other experiments
+    print("\nAnalyzing the other experiments...")
+    analyze_other_experiments(df, input_path, extra, output_dir, args)
+
+    # Step 11: Summary
     print_summary(results, profile_scores, win_fractions)
+    print_significance(comparison)
 
     # Save aggregated CSV
     agg_rows = []
@@ -480,9 +393,71 @@ def main():
             "rt_p9999_median_ns": r.rt_p9999_ns.median,
         })
     agg_df = pd.DataFrame(agg_rows)
-    agg_path = os.path.join(args.output, "aggregated_metrics.csv")
+    agg_path = os.path.join(output_dir, "aggregated_metrics.csv")
     agg_df.to_csv(agg_path, index=False)
     print(f"\nAggregated metrics saved to {agg_path}")
+
+    return results, comparison
+
+
+def print_significance(comparison):
+    print("\n--- Significant Differences between Protocol Pairs ---")
+    for metric, rows in comparison.groupby("metric", sort=False):
+        print(f"  {metric}: {rows['significant'].sum()} of {len(rows)}")
+        for _, r in rows[~rows["significant"]].iterrows():
+            print(
+                f"    not significant: {SCENARIO_DISPLAY[r['scenario']]}, "
+                f"{PROTOCOL_DISPLAY[r['protocol_a']]} vs {PROTOCOL_DISPLAY[r['protocol_b']]} "
+                f"(ratio {r['ratio']:.3f}, p={r['p_holm']:.2g})"
+            )
+
+
+def parse_named_paths(items):
+    """["A=x.csv", "A=y.csv"] -> {"A": ["x.csv", "y.csv"]}; the name may be missing ("")."""
+    paths = {}
+    for item in items:
+        name, separator, path = item.partition("=")
+        paths.setdefault(name if separator else "", []).append(path if separator else item)
+    return paths
+
+
+def main():
+    args = parse_args()
+    if plots is None and not args.no_plots:
+        print("matplotlib is not installed, skipping plots")
+        args.no_plots = True
+
+    inputs = parse_named_paths(args.input)
+    extras = {
+        option: parse_named_paths(getattr(args, option))
+        for option in ["partial", "load", "network"]
+    }
+    for option, paths in {"input": inputs, **extras}.items():
+        unknown = set(paths) - set(inputs)
+        if unknown:
+            sys.exit(f"Error: --{option} names machines that --input does not: {unknown}")
+        if option != "network" and any(len(p) > 1 for p in paths.values()):
+            sys.exit(f"Error: --{option} takes one file per machine")
+    if "" in inputs and len(inputs) > 1:
+        sys.exit("Error: several inputs need names, NAME=CSV")
+
+    results, comparisons = {}, {}
+    for name, (path,) in inputs.items():
+        if name:
+            print(f"\n{'#' * 70}\n# {name}\n{'#' * 70}")
+        extra = {option: paths.get(name) for option, paths in extras.items()}
+        results[name], comparisons[name] = analyze_machine(
+            path, extra, os.path.join(args.output, name), args
+        )
+
+    # Step 12: Compare machines
+    if len(inputs) > 1:
+        agreement = compare_machines(comparisons)
+        agreement.to_csv(os.path.join(args.output, "machine_agreement.csv"), index=False)
+        with open(os.path.join(args.output, "machine_ranks.tex"), "w") as f:
+            f.write(generate_machine_rank_table(results, agreement))
+        print(f"\n{'#' * 70}\n# Agreement between machines\n{'#' * 70}")
+        print(agreement.groupby("metric", sort=False)["verdict"].value_counts().to_string())
 
     print("\nDone.")
 

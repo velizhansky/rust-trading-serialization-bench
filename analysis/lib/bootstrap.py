@@ -31,7 +31,7 @@ def bca_bootstrap_ci(
     data : 1D array of run-level summary statistics (typically length 30).
     n_resamples : number of bootstrap resamples (10,000 per Section IV-C.3).
     confidence : confidence level (0.95 for 95% CI).
-    stat_fn : statistic to compute (default: median).
+    stat_fn : statistic to compute, must accept `axis` (default: median).
     rng_seed : random seed for reproducibility.
 
     Returns
@@ -41,7 +41,8 @@ def bca_bootstrap_ci(
     data = np.asarray(data, dtype=np.float64)
     n = len(data)
 
-    if n == 0:
+    # A missing value means the metric is undefined in some run, so no estimate.
+    if n == 0 or np.isnan(data).any():
         return (np.nan, np.nan, np.nan)
 
     theta_hat = float(stat_fn(data))
@@ -55,10 +56,11 @@ def bca_bootstrap_ci(
 
     # Bootstrap distribution
     boot_indices = rng.randint(0, n, size=(n_resamples, n))
-    boot_stats = np.array([stat_fn(data[idx]) for idx in boot_indices])
+    boot_stats = stat_fn(data[boot_indices], axis=1)
 
-    # Bias correction factor z0
-    prop_less = np.mean(boot_stats < theta_hat)
+    # Bias correction factor z0. Ties count half, as in scipy: latencies are whole
+    # nanoseconds, so many resampled medians equal the estimate exactly.
+    prop_less = np.mean(boot_stats < theta_hat) + np.mean(boot_stats == theta_hat) / 2
     # Clamp to avoid infinite z0
     prop_less = np.clip(prop_less, 1e-10, 1.0 - 1e-10)
     z0 = sp_stats.norm.ppf(prop_less)

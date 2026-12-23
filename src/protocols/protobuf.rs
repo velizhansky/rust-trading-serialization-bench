@@ -174,3 +174,11 @@ pub fn access_order_book(bytes: &[u8]) -> u64 {
     std::hint::black_box(&b);
     b.instrument_id
 }
+
+/// Reads only the first ask price. Protobuf has no partial access, so the whole
+/// message is still decoded.
+pub fn access_top_ask(bytes: &[u8]) -> Option<i64> {
+    let b = decode_order_book(bytes);
+    std::hint::black_box(&b);
+    b.asks.first().map(|l| l.price)
+}

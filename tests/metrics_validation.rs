@@ -146,6 +146,21 @@ fn test_lsc_computation() {
 }
 
 #[test]
+fn test_zero_median_has_no_ratios() {
+    // What a coarse clock reports for a fast operation: mostly 0, sometimes one step.
+    for mut recorder in [LatencyRecorder::new(), LatencyRecorder::new_with_raw()] {
+        for i in 0..1000 {
+            recorder.record_nanos(if i % 4 == 0 { 41 } else { 0 });
+        }
+        let stats = recorder.finalize();
+        assert_eq!(stats.median_ns, 0);
+        assert!((stats.zero_share - 0.75).abs() < 1e-9);
+        assert!(stats.tail_amplification_p99.is_nan());
+        assert!(stats.lsc.is_nan());
+    }
+}
+
+#[test]
 fn test_lsc_without_raw_uses_cv() {
     // Without raw values, LSC should fall back to jitter_coefficient (CV)
     let mut recorder = LatencyRecorder::new();
@@ -195,11 +210,11 @@ fn test_roundtrip_histogram() {
 fn test_csv_header_column_count() {
     let header = RunResult::csv_header();
     let columns: Vec<&str> = header.split(',').collect();
-    // 4 meta + 12 encode + 12 decode + 13 rt + 4 size + 2 throughput + 1 exhausted + 1 processed + 3 counts = 52
+    // 4 meta + 12 encode + 12 decode + 13 rt + 4 size + 2 throughput + 1 exhausted + 1 processed + 3 counts + 1 access mode + 1 load cores + 3 zero shares = 57
     assert_eq!(
         columns.len(),
-        52,
-        "CSV header should have 52 columns, got {}",
+        57,
+        "CSV header should have 57 columns, got {}",
         columns.len()
     );
 }

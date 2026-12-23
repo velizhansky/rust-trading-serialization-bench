@@ -28,6 +28,9 @@ pub struct LatencyStats {
     pub jitter_coefficient: f64, // CV = σ/μ — reported for prior-work comparability (Section IV-A.4)
     pub lsc: f64,                // LSC = MAD/median — primary stability metric (Section IV-A.4)
     pub sample_count: u64,
+    /// Share of samples that read as 0 ns. Above zero only if the clock is coarse.
+    pub zero_share: f64,
+    // The ratios and `lsc` are NaN (null in JSON) if the median is 0 ns.
     pub tail_amplification_p99: f64, // TAR = p99/p50 (Section IV-A.3)
     pub tail_amplification_p999: f64, // diagnostic: p99.9/p50
     pub tail_amplification_p9999: f64, // diagnostic: p99.99/p50
@@ -56,15 +59,30 @@ pub struct ProtocolMetrics {
     pub decode_latency_amplification: Option<f64>,
 }
 
+/// Latency of one message type within a mixed scenario.
+#[derive(Debug, Clone, Serialize)]
+pub struct MessageTypeStats {
+    pub message_type: &'static str,
+    pub encode_latency: LatencyStats,
+    pub decode_latency: LatencyStats,
+    pub roundtrip_latency: LatencyStats,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct RunResult {
     pub protocol_name: String,
     pub scenario_name: String,
+    /// "full" or "partial" (see `AccessMode`).
+    pub access_mode: String,
+    /// Neighbouring cores running `memory_load` during the run.
+    pub load_cores: usize,
     pub seed: u64,
     pub run_index: usize,
     pub encode_latency: LatencyStats,
     pub decode_latency: LatencyStats,
     pub roundtrip_latency: LatencyStats,
+    /// Per-type breakdown for mixed scenarios, empty otherwise. JSON only.
+    pub by_message_type: Vec<MessageTypeStats>,
     pub message_size: SizeStats,
     pub throughput_msg_per_sec: f64,
     pub throughput_bytes_per_sec: f64,
@@ -138,21 +156,13 @@ impl LatencyRecorder {
         let p999_ns = self.histogram.value_at_quantile(0.999);
         let p9999_ns = self.histogram.value_at_quantile(0.9999);
 
-        let median_f64 = median_ns as f64;
-        let tail_amplification_p99 = if median_ns > 0 {
-            p99_ns as f64 / median_f64
-        } else {
-            1.0
-        };
-        let tail_amplification_p999 = if median_ns > 0 {
-            p999_ns as f64 / median_f64
-        } else {
-            1.0
-        };
-        let tail_amplification_p9999 = if median_ns > 0 {
-            p9999_ns as f64 / median_f64
-        } else {
-            1.0
+        // A zero median lies below the clock step and says nothing about the ratio.
+        let over_median = |value: u64| {
+            if median_ns > 0 {
+                value as f64 / median_ns as f64
+            } else {
+                f64::NAN
+            }
         };
 
         let jitter_coefficient = if mean > 0.0 { std_dev / mean } else { 0.0 };
@@ -160,10 +170,10 @@ impl LatencyRecorder {
         // LSC = MAD / median (Section IV-A.4). Computed from raw values when
         // available (round-trip recorder). Falls back to CV (σ/μ) for encode/decode
         // recorders where raw values are not stored.
-        let lsc = if let Some(ref raw) = self.raw_values {
-            compute_lsc(raw, median_ns)
-        } else {
-            jitter_coefficient
+        let lsc = match &self.raw_values {
+            _ if median_ns == 0 => f64::NAN,
+            Some(raw) => compute_lsc(raw, median_ns),
+            None => jitter_coefficient,
         };
 
         LatencyStats {
@@ -180,9 +190,10 @@ impl LatencyRecorder {
             jitter_coefficient,
             lsc,
             sample_count: self.histogram.len(),
-            tail_amplification_p99,
-            tail_amplification_p999,
-            tail_amplification_p9999,
+            zero_share: self.histogram.count_at(0) as f64 / self.histogram.len().max(1) as f64,
+            tail_amplification_p99: over_median(p99_ns),
+            tail_amplification_p999: over_median(p999_ns),
+            tail_amplification_p9999: over_median(p9999_ns),
         }
     }
 
@@ -197,12 +208,8 @@ impl LatencyRecorder {
 /// Compute Latency Stability Coefficient (Section IV-A.4):
 ///   LSC = MAD / median,  where MAD = median(|x_i − median(x)|).
 /// MAD is robust to heavy tails (unlike σ in CV), avoiding circular
-/// dependency on the tail behavior being measured.
+/// dependency on the tail behavior being measured. `median` must not be 0.
 fn compute_lsc(raw: &[u64], median: u64) -> f64 {
-    if raw.is_empty() || median == 0 {
-        return 0.0;
-    }
-
     let mut deviations: Vec<u64> = raw.iter().map(|&x| x.abs_diff(median)).collect();
     deviations.sort_unstable();
 
@@ -441,7 +448,8 @@ impl RunResult {
          rt_p50_ns,rt_p99_ns,rt_p999_ns,rt_p9999_ns,rt_mean_ns,rt_min_ns,rt_max_ns,rt_stddev_ns,rt_cv,rt_lsc,rt_tar_p99,rt_tar_p999,rt_tar_p9999,\
          size_median,size_mean,size_min,size_max,\
          throughput_msg_sec,throughput_bytes_sec,throughput_corpus_exhausted,throughput_processed,\
-         total_messages,warmup_messages,measured_messages"
+         total_messages,warmup_messages,measured_messages,access_mode,load_cores,\
+         encode_zero_share,decode_zero_share,rt_zero_share"
             .to_string()
     }
 
@@ -483,7 +491,7 @@ impl RunResult {
         );
 
         format!(
-            "{},{},{},{},{},{},{},{:.1},{:.1},{},{},{:.1},{:.1},{},{},{},{},{}",
+            "{},{},{},{},{},{},{},{:.1},{:.1},{},{},{:.1},{:.1},{},{},{},{},{},{},{},{:.6},{:.6},{:.6}",
             self.protocol_name,
             self.scenario_name,
             self.seed,
@@ -502,6 +510,11 @@ impl RunResult {
             self.total_messages,
             self.warmup_messages,
             self.measured_messages,
+            self.access_mode,
+            self.load_cores,
+            self.encode_latency.zero_share,
+            self.decode_latency.zero_share,
+            rt.zero_share,
         )
     }
 }

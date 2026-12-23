@@ -9,10 +9,12 @@
 //! combination. The shell orchestrator (scripts/run_experiment.sh) restarts the
 //! process between runs for clean allocator state (Section IV-C.1).
 
-use crate::evaluation::metrics::{LatencyRecorder, ProtocolMetrics, RunResult, SizeRecorder};
+use crate::evaluation::metrics::{
+    LatencyRecorder, MessageTypeStats, ProtocolMetrics, RunResult, SizeRecorder,
+};
 use crate::evaluation::scenarios::{Message, Scenario};
 use crate::messages::{Order, OrderBook, Tick};
-use crate::protocols;
+use crate::protocols::{self, EncodedMessage};
 use std::hint::black_box;
 use std::time::{Duration, Instant};
 
@@ -23,6 +25,10 @@ const WARMUP_MESSAGES: usize = 5_000;
 /// Throughput measurement window in seconds (Section IV-A.6).
 /// Single forward pass; corpus may be exhausted before deadline for small scenarios.
 const THROUGHPUT_DURATION_SECS: u64 = 5;
+
+/// Messages between two checks of the throughput deadline. Reading the clock on
+/// every message takes about a quarter of the time of the fastest protocol on ticks.
+const THROUGHPUT_CLOCK_INTERVAL: usize = 1_000;
 
 pub struct EvaluationConfig {
     pub protocols: Vec<ProtocolType>,
@@ -37,6 +43,7 @@ pub enum ProtocolType {
     Rkyv,
     Protobuf,
     FlatBuffers,
+    Sbe,
 }
 
 impl ProtocolType {
@@ -47,6 +54,7 @@ impl ProtocolType {
             ProtocolType::Rkyv => "Rkyv",
             ProtocolType::Protobuf => "Protobuf",
             ProtocolType::FlatBuffers => "FlatBuffers",
+            ProtocolType::Sbe => "SBE",
         }
     }
 
@@ -57,6 +65,7 @@ impl ProtocolType {
             ProtocolType::Rkyv => "rkyv",
             ProtocolType::Protobuf => "protobuf",
             ProtocolType::FlatBuffers => "flatbuffers",
+            ProtocolType::Sbe => "sbe",
         }
     }
 
@@ -67,6 +76,7 @@ impl ProtocolType {
             "rkyv" => Some(ProtocolType::Rkyv),
             "protobuf" => Some(ProtocolType::Protobuf),
             "flatbuffers" => Some(ProtocolType::FlatBuffers),
+            "sbe" => Some(ProtocolType::Sbe),
             _ => None,
         }
     }
@@ -78,17 +88,89 @@ impl ProtocolType {
             ProtocolType::Rkyv,
             ProtocolType::Protobuf,
             ProtocolType::FlatBuffers,
+            ProtocolType::Sbe,
         ]
+    }
+}
+
+/// How much of a message the decode phase reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum AccessMode {
+    /// Every field.
+    #[default]
+    Full,
+    /// Only the first ask price. Defined for order book scenarios.
+    Partial,
+}
+
+impl AccessMode {
+    pub fn short_name(&self) -> &'static str {
+        match self {
+            AccessMode::Full => "full",
+            AccessMode::Partial => "partial",
+        }
+    }
+
+    pub fn from_short_name(name: &str) -> Option<Self> {
+        match name {
+            "full" => Some(AccessMode::Full),
+            "partial" => Some(AccessMode::Partial),
+            _ => None,
+        }
+    }
+
+    pub fn supports(&self, scenario: &Scenario) -> bool {
+        *self == AccessMode::Full
+            || matches!(
+                scenario,
+                Scenario::OrderBookSmall | Scenario::OrderBookMedium | Scenario::OrderBookLarge
+            )
+    }
+}
+
+/// Which reader an encoded message needs. The network frame carries it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum MessageKind {
+    Tick,
+    Order,
+    OrderBook,
+}
+
+impl MessageKind {
+    pub fn from_u8(value: u8) -> Option<Self> {
+        [Self::Tick, Self::Order, Self::OrderBook]
+            .into_iter()
+            .find(|kind| *kind as u8 == value)
+    }
+}
+
+impl From<&Message> for MessageKind {
+    fn from(message: &Message) -> Self {
+        match message {
+            Message::Tick(_) => MessageKind::Tick,
+            Message::Order(_) => MessageKind::Order,
+            Message::OrderBook(_) => MessageKind::OrderBook,
+        }
     }
 }
 
 pub struct EvaluationRunner {
     config: EvaluationConfig,
+    access_mode: AccessMode,
 }
 
 impl EvaluationRunner {
     pub fn new(config: EvaluationConfig) -> Self {
-        Self { config }
+        Self {
+            config,
+            access_mode: AccessMode::default(),
+        }
+    }
+
+    pub fn with_access_mode(mut self, access_mode: AccessMode) -> Self {
+        self.access_mode = access_mode;
+        self
     }
 
     /// Legacy method: runs all (protocol, scenario) pairs with seed=42.
@@ -151,6 +233,11 @@ impl EvaluationRunner {
         seed: u64,
         run_index: usize,
     ) -> RunResult {
+        assert!(
+            self.access_mode.supports(scenario),
+            "Partial access is only defined for order book scenarios, not {}",
+            scenario.name()
+        );
         let messages = scenario.generate_messages_with_seed(seed);
         assert!(
             WARMUP_MESSAGES < messages.len(),
@@ -188,7 +275,15 @@ impl EvaluationRunner {
         let mut roundtrip_latency = LatencyRecorder::new_with_raw();
         let mut size_recorder = SizeRecorder::new();
 
-        for (i, message) in messages[WARMUP_MESSAGES..].iter().enumerate() {
+        // Mixed scenarios also keep each (encode, decode) pair. The per-type
+        // histograms are built after the loop so they do not disturb it.
+        let mut samples: Vec<(u64, u64)> = if scenario.is_mixed() {
+            Vec::with_capacity(post_warmup.len())
+        } else {
+            Vec::new()
+        };
+
+        for (i, message) in post_warmup.iter().enumerate() {
             let (encoded, encode_time, decode_time) = match message {
                 Message::Tick(tick) => self.bench_tick(protocol, tick, i),
                 Message::Order(order) => self.bench_order(protocol, order, i),
@@ -200,6 +295,9 @@ impl EvaluationRunner {
             roundtrip_latency
                 .record_nanos(encode_time.as_nanos() as u64 + decode_time.as_nanos() as u64);
             size_recorder.record(encoded.len());
+            if scenario.is_mixed() {
+                samples.push((encode_time.as_nanos() as u64, decode_time.as_nanos() as u64));
+            }
         }
 
         let measured_messages = messages.len() - WARMUP_MESSAGES;
@@ -207,11 +305,14 @@ impl EvaluationRunner {
         RunResult {
             protocol_name: protocol.short_name().to_string(),
             scenario_name: scenario.short_name().to_string(),
+            access_mode: self.access_mode.short_name().to_string(),
+            load_cores: 0,
             seed,
             run_index,
             encode_latency: encode_latency.finalize(),
             decode_latency: decode_latency.finalize(),
             roundtrip_latency: roundtrip_latency.finalize(),
+            by_message_type: stats_by_message_type(post_warmup, &samples),
             message_size: size_recorder.finalize(),
             throughput_msg_per_sec,
             throughput_bytes_per_sec,
@@ -227,9 +328,9 @@ impl EvaluationRunner {
     /// throughput and latency phases measure (Section IV-C.2).
     ///
     /// For traditional protocols (JSON, Bincode, Protobuf) access_* performs
-    /// full deserialization. For zero-copy protocols (rkyv, FlatBuffers)
-    /// access_* performs buffer validation + field traversal without
-    /// allocating owned structures — matching the measured code path exactly.
+    /// full deserialization. For zero-copy protocols (rkyv, FlatBuffers, SBE)
+    /// access_* performs buffer validation (SBE: bounds checks only) + field
+    /// traversal without allocating owned structures — matching the measured code path exactly.
     ///
     /// Correctness spot-checks use the full decode_* path (every 100 messages)
     /// to verify round-trip integrity without affecting which code path is
@@ -257,8 +358,7 @@ impl EvaluationRunner {
                 }
                 Message::OrderBook(book) => {
                     let encoded = self.encode_order_book(protocol, book);
-                    let id = self.access_order_book(protocol, &encoded);
-                    black_box(id);
+                    self.read_order_book(protocol, &encoded);
                     if i % 100 == 0 {
                         let decoded = self.decode_order_book(protocol, &encoded);
                         assert_eq!(book.instrument_id, decoded.instrument_id);
@@ -298,9 +398,11 @@ impl EvaluationRunner {
         let mut total_messages = 0usize;
 
         // Single forward pass — no wrap-around (Section IV-A.6).
-        // Uses access_* (zero-copy for rkyv/FB) to match latency measurement semantics.
+        // Uses access_* (zero-copy for rkyv/FB/SBE) to match latency measurement semantics.
         for message in messages {
-            if start.elapsed() >= deadline {
+            if total_messages.is_multiple_of(THROUGHPUT_CLOCK_INTERVAL)
+                && start.elapsed() >= deadline
+            {
                 break;
             }
 
@@ -322,8 +424,7 @@ impl EvaluationRunner {
                 Message::OrderBook(book) => {
                     let enc = self.encode_order_book(protocol, book);
                     let size = enc.len();
-                    let id = self.access_order_book(protocol, &enc);
-                    black_box(id);
+                    self.read_order_book(protocol, &enc);
                     size
                 }
             };
@@ -341,19 +442,20 @@ impl EvaluationRunner {
     }
 
     /// Benchmark a single Tick message: encode + access (decode for traditional,
-    /// zero-copy field traversal for rkyv/FlatBuffers — Section V-C, Table IV).
+    /// zero-copy field traversal for rkyv/FlatBuffers/SBE — Section V-C, Table IV).
     fn bench_tick(
         &self,
         protocol: ProtocolType,
         tick: &Tick,
         iteration: usize,
-    ) -> (Vec<u8>, std::time::Duration, std::time::Duration) {
+    ) -> (EncodedMessage, std::time::Duration, std::time::Duration) {
         let start = Instant::now();
         let encoded = self.encode_tick(protocol, tick);
         let encode_time = start.elapsed();
 
+        let bytes: &[u8] = &encoded;
         let start = Instant::now();
-        let id = self.access_tick(protocol, &encoded);
+        let id = self.access_tick(protocol, bytes);
         let decode_time = start.elapsed();
 
         if iteration.is_multiple_of(1000) {
@@ -367,13 +469,14 @@ impl EvaluationRunner {
         protocol: ProtocolType,
         order: &Order,
         iteration: usize,
-    ) -> (Vec<u8>, std::time::Duration, std::time::Duration) {
+    ) -> (EncodedMessage, std::time::Duration, std::time::Duration) {
         let start = Instant::now();
         let encoded = self.encode_order(protocol, order);
         let encode_time = start.elapsed();
 
+        let bytes: &[u8] = &encoded;
         let start = Instant::now();
-        let id = self.access_order(protocol, &encoded);
+        let id = self.access_order(protocol, bytes);
         let decode_time = start.elapsed();
 
         if iteration.is_multiple_of(1000) {
@@ -387,28 +490,62 @@ impl EvaluationRunner {
         protocol: ProtocolType,
         book: &OrderBook,
         iteration: usize,
-    ) -> (Vec<u8>, std::time::Duration, std::time::Duration) {
+    ) -> (EncodedMessage, std::time::Duration, std::time::Duration) {
         let start = Instant::now();
         let encoded = self.encode_order_book(protocol, book);
         let encode_time = start.elapsed();
 
-        let start = Instant::now();
-        let id = self.access_order_book(protocol, &encoded);
-        let decode_time = start.elapsed();
-
-        if iteration.is_multiple_of(1000) {
-            assert_eq!(book.instrument_id, id);
-        }
+        let bytes: &[u8] = &encoded;
+        let check = iteration.is_multiple_of(1000);
+        let decode_time = match self.access_mode {
+            AccessMode::Full => {
+                let start = Instant::now();
+                let id = self.access_order_book(protocol, bytes);
+                let decode_time = start.elapsed();
+                if check {
+                    assert_eq!(book.instrument_id, id);
+                }
+                decode_time
+            }
+            AccessMode::Partial => {
+                let start = Instant::now();
+                let price = black_box(self.access_top_ask(protocol, bytes));
+                let decode_time = start.elapsed();
+                if check {
+                    assert_eq!(book.asks.first().map(|l| l.price), price);
+                }
+                decode_time
+            }
+        };
         (encoded, encode_time, decode_time)
     }
 
-    fn encode_tick(&self, protocol: ProtocolType, tick: &Tick) -> Vec<u8> {
+    /// Encodes a message of any type (network experiment).
+    pub fn encode(&self, protocol: ProtocolType, message: &Message) -> EncodedMessage {
+        match message {
+            Message::Tick(tick) => self.encode_tick(protocol, tick),
+            Message::Order(order) => self.encode_order(protocol, order),
+            Message::OrderBook(book) => self.encode_order_book(protocol, book),
+        }
+    }
+
+    /// Reads every field and returns the id, see `Message::id` (network experiment).
+    pub fn read(&self, protocol: ProtocolType, kind: MessageKind, bytes: &[u8]) -> u64 {
+        match kind {
+            MessageKind::Tick => self.access_tick(protocol, bytes),
+            MessageKind::Order => self.access_order(protocol, bytes),
+            MessageKind::OrderBook => self.access_order_book(protocol, bytes),
+        }
+    }
+
+    fn encode_tick(&self, protocol: ProtocolType, tick: &Tick) -> EncodedMessage {
         match protocol {
-            ProtocolType::Json => protocols::json::encode_tick(tick),
-            ProtocolType::Bincode => protocols::bincode::encode_tick(tick),
+            ProtocolType::Json => protocols::json::encode_tick(tick).into(),
+            ProtocolType::Bincode => protocols::bincode::encode_tick(tick).into(),
             ProtocolType::Rkyv => protocols::rkyv::encode_tick(tick),
-            ProtocolType::Protobuf => protocols::protobuf::encode_tick(tick),
+            ProtocolType::Protobuf => protocols::protobuf::encode_tick(tick).into(),
             ProtocolType::FlatBuffers => protocols::flatbuffers::encode_tick(tick),
+            ProtocolType::Sbe => protocols::sbe::encode_tick(tick).into(),
         }
     }
 
@@ -419,16 +556,18 @@ impl EvaluationRunner {
             ProtocolType::Rkyv => protocols::rkyv::decode_tick(bytes),
             ProtocolType::Protobuf => protocols::protobuf::decode_tick(bytes),
             ProtocolType::FlatBuffers => protocols::flatbuffers::decode_tick(bytes),
+            ProtocolType::Sbe => protocols::sbe::decode_tick(bytes),
         }
     }
 
-    fn encode_order(&self, protocol: ProtocolType, order: &Order) -> Vec<u8> {
+    fn encode_order(&self, protocol: ProtocolType, order: &Order) -> EncodedMessage {
         match protocol {
-            ProtocolType::Json => protocols::json::encode_order(order),
-            ProtocolType::Bincode => protocols::bincode::encode_order(order),
+            ProtocolType::Json => protocols::json::encode_order(order).into(),
+            ProtocolType::Bincode => protocols::bincode::encode_order(order).into(),
             ProtocolType::Rkyv => protocols::rkyv::encode_order(order),
-            ProtocolType::Protobuf => protocols::protobuf::encode_order(order),
+            ProtocolType::Protobuf => protocols::protobuf::encode_order(order).into(),
             ProtocolType::FlatBuffers => protocols::flatbuffers::encode_order(order),
+            ProtocolType::Sbe => protocols::sbe::encode_order(order).into(),
         }
     }
 
@@ -439,16 +578,18 @@ impl EvaluationRunner {
             ProtocolType::Rkyv => protocols::rkyv::decode_order(bytes),
             ProtocolType::Protobuf => protocols::protobuf::decode_order(bytes),
             ProtocolType::FlatBuffers => protocols::flatbuffers::decode_order(bytes),
+            ProtocolType::Sbe => protocols::sbe::decode_order(bytes),
         }
     }
 
-    fn encode_order_book(&self, protocol: ProtocolType, book: &OrderBook) -> Vec<u8> {
+    fn encode_order_book(&self, protocol: ProtocolType, book: &OrderBook) -> EncodedMessage {
         match protocol {
-            ProtocolType::Json => protocols::json::encode_order_book(book),
-            ProtocolType::Bincode => protocols::bincode::encode_order_book(book),
+            ProtocolType::Json => protocols::json::encode_order_book(book).into(),
+            ProtocolType::Bincode => protocols::bincode::encode_order_book(book).into(),
             ProtocolType::Rkyv => protocols::rkyv::encode_order_book(book),
-            ProtocolType::Protobuf => protocols::protobuf::encode_order_book(book),
+            ProtocolType::Protobuf => protocols::protobuf::encode_order_book(book).into(),
             ProtocolType::FlatBuffers => protocols::flatbuffers::encode_order_book(book),
+            ProtocolType::Sbe => protocols::sbe::encode_order_book(book).into(),
         }
     }
 
@@ -459,13 +600,14 @@ impl EvaluationRunner {
             ProtocolType::Rkyv => protocols::rkyv::decode_order_book(bytes),
             ProtocolType::Protobuf => protocols::protobuf::decode_order_book(bytes),
             ProtocolType::FlatBuffers => protocols::flatbuffers::decode_order_book(bytes),
+            ProtocolType::Sbe => protocols::sbe::decode_order_book(bytes),
         }
     }
 
     // --- Zero-copy access methods (Section V-C, Table IV) ---
     // For traditional protocols (JSON, Bincode, Protobuf): full deserialization.
-    // For zero-copy protocols (rkyv, FlatBuffers): buffer validation + field traversal
-    // without allocating owned structures.
+    // For zero-copy protocols (rkyv, FlatBuffers, SBE): buffer validation (SBE: bounds
+    // checks only) + field traversal without allocating owned structures.
 
     fn access_tick(&self, protocol: ProtocolType, bytes: &[u8]) -> u64 {
         match protocol {
@@ -474,6 +616,7 @@ impl EvaluationRunner {
             ProtocolType::Rkyv => protocols::rkyv::access_tick(bytes),
             ProtocolType::Protobuf => protocols::protobuf::access_tick(bytes),
             ProtocolType::FlatBuffers => protocols::flatbuffers::access_tick(bytes),
+            ProtocolType::Sbe => protocols::sbe::access_tick(bytes),
         }
     }
 
@@ -484,6 +627,7 @@ impl EvaluationRunner {
             ProtocolType::Rkyv => protocols::rkyv::access_order(bytes),
             ProtocolType::Protobuf => protocols::protobuf::access_order(bytes),
             ProtocolType::FlatBuffers => protocols::flatbuffers::access_order(bytes),
+            ProtocolType::Sbe => protocols::sbe::access_order(bytes),
         }
     }
 
@@ -494,6 +638,30 @@ impl EvaluationRunner {
             ProtocolType::Rkyv => protocols::rkyv::access_order_book(bytes),
             ProtocolType::Protobuf => protocols::protobuf::access_order_book(bytes),
             ProtocolType::FlatBuffers => protocols::flatbuffers::access_order_book(bytes),
+            ProtocolType::Sbe => protocols::sbe::access_order_book(bytes),
+        }
+    }
+
+    fn access_top_ask(&self, protocol: ProtocolType, bytes: &[u8]) -> Option<i64> {
+        match protocol {
+            ProtocolType::Json => protocols::json::access_top_ask(bytes),
+            ProtocolType::Bincode => protocols::bincode::access_top_ask(bytes),
+            ProtocolType::Rkyv => protocols::rkyv::access_top_ask(bytes),
+            ProtocolType::Protobuf => protocols::protobuf::access_top_ask(bytes),
+            ProtocolType::FlatBuffers => protocols::flatbuffers::access_top_ask(bytes),
+            ProtocolType::Sbe => protocols::sbe::access_top_ask(bytes),
+        }
+    }
+
+    /// Reads an order book the way the current access mode does (warmup and throughput).
+    fn read_order_book(&self, protocol: ProtocolType, bytes: &[u8]) {
+        match self.access_mode {
+            AccessMode::Full => {
+                black_box(self.access_order_book(protocol, bytes));
+            }
+            AccessMode::Partial => {
+                black_box(self.access_top_ask(protocol, bytes));
+            }
         }
     }
 
@@ -516,6 +684,32 @@ impl EvaluationRunner {
     }
 }
 
+/// Splits per-message (encode, decode) times by message type.
+fn stats_by_message_type(messages: &[Message], samples: &[(u64, u64)]) -> Vec<MessageTypeStats> {
+    Message::TYPE_NAMES
+        .into_iter()
+        .filter_map(|message_type| {
+            let mut encode = LatencyRecorder::new();
+            let mut decode = LatencyRecorder::new();
+            let mut roundtrip = LatencyRecorder::new_with_raw();
+            for (message, &(encode_ns, decode_ns)) in messages.iter().zip(samples) {
+                if message.type_name() == message_type {
+                    encode.record_nanos(encode_ns);
+                    decode.record_nanos(decode_ns);
+                    roundtrip.record_nanos(encode_ns + decode_ns);
+                }
+            }
+            let roundtrip_latency = roundtrip.finalize();
+            (roundtrip_latency.sample_count > 0).then(|| MessageTypeStats {
+                message_type,
+                encode_latency: encode.finalize(),
+                decode_latency: decode.finalize(),
+                roundtrip_latency,
+            })
+        })
+        .collect()
+}
+
 impl Default for EvaluationConfig {
     fn default() -> Self {
         Self {
@@ -525,6 +719,7 @@ impl Default for EvaluationConfig {
                 ProtocolType::Rkyv,
                 ProtocolType::Protobuf,
                 ProtocolType::FlatBuffers,
+                ProtocolType::Sbe,
             ],
             scenarios: vec![
                 Scenario::TickStreaming,

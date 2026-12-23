@@ -5,10 +5,7 @@ edition = "2024"
 
 [dependencies]
 bincode-next = { version = "2.0.4", features = ["serde"] }
-bytecheck = "0.8.2"
-bytes = "1.11.0"
 chrono = "0.4.42"
-csv = "1.4.0"
 flatbuffers = "25.12.19"
 hdrhistogram = "7.5.4"
 prost = "0.14.1"
@@ -16,15 +13,14 @@ rand = "0.9.2"
 rkyv = { version = "0.8.13", features = ["std", "bytecheck"] }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.149"
-thiserror = "2.0.17"
+trading_sbe = { path = "crates/trading_sbe" }
 
 [build-dependencies]
 flatc-rust = "0.2.0"
 prost-build = "0.14.1"
 
-[dev-dependencies]
-criterion = "0.8.1"
-
 [profile.release]
 opt-level = 3
 lto = "thin"
+# One unit keeps unrelated code changes from shifting the measured timings.
+codegen-units = 1

@@ -5,6 +5,7 @@
 //! All captures are best-effort: returns "unknown" on unsupported platforms
 //! (macOS development) rather than panicking.
 
+use crate::evaluation::metrics::{LatencyRecorder, LatencyStats};
 use serde::Serialize;
 use std::process::Command;
 use std::time::Instant;
@@ -12,6 +13,7 @@ use std::time::Instant;
 #[derive(Debug, Clone, Serialize)]
 pub struct EnvironmentInfo {
     // Hardware
+    pub machine: String,
     pub cpu_model: String,
     pub cpu_cores: usize,
     pub cpu_threads: usize,
@@ -24,19 +26,37 @@ pub struct EnvironmentInfo {
     pub os: String,
     pub kernel_version: String,
 
+    /// Commit the binary was built from, with "-dirty" if the sources had changed.
+    pub git_commit: String,
+
     // Rust toolchain and optimization (Section IV-D.6)
     pub rustc_version: String,
     pub cargo_profile: String,
     pub opt_level: String,
     pub lto: String,
+    pub codegen_units: String,
 
     // CPU power management
     pub cpu_governor: String,
     pub turbo_boost: String,
     pub cpu_current_freq_mhz: String,
 
+    /// Core the process is pinned to; governor and frequency are read from it.
+    pub bench_core: usize,
+    /// Hardware threads sharing that core, including itself.
+    pub bench_core_threads: String,
+
     // Timer
+    pub clocksource: String,
+    /// Smallest non-zero interval seen between two consecutive clock reads: the
+    /// cost of a read or the step of the clock, whichever is larger.
     pub timer_resolution_ns: u64,
+    /// What the benchmark records when nothing runs between its two clock reads.
+    /// Part of every latency; the round trip contains it twice.
+    pub empty_interval_p50_ns: u64,
+    pub empty_interval_mean_ns: f64,
+    /// Above zero if the clock step is longer than a clock read.
+    pub empty_interval_zero_share: f64,
 
     // Crate versions
     pub serde_json_version: String,
@@ -57,7 +77,10 @@ pub struct EnvironmentInfo {
 }
 
 pub fn capture_environment() -> EnvironmentInfo {
+    let empty_interval = measure_empty_interval();
     EnvironmentInfo {
+        machine: read_file_trimmed("/sys/devices/virtual/dmi/id/product_name")
+            .unwrap_or_else(|| "unknown".to_string()),
         cpu_model: read_cpu_model(),
         cpu_cores: read_cpu_cores(),
         cpu_threads: read_cpu_threads(),
@@ -70,16 +93,32 @@ pub fn capture_environment() -> EnvironmentInfo {
         kernel_version: read_kernel_version(),
 
         // Build-time captured via env!() from build.rs (Section IV-D.6).
+        git_commit: env!("BUILD_GIT_COMMIT").to_string(),
         rustc_version: env!("BUILD_RUSTC_VERSION").to_string(),
         cargo_profile: env!("BUILD_PROFILE").to_string(),
         opt_level: env!("BUILD_OPT_LEVEL").to_string(),
         lto: env!("BUILD_LTO").to_string(),
+        codegen_units: env!("BUILD_CODEGEN_UNITS").to_string(),
 
         cpu_governor: read_cpu_governor(),
         turbo_boost: read_turbo_boost(),
         cpu_current_freq_mhz: read_cpu_current_freq_mhz(),
 
+        bench_core: bench_core(),
+        bench_core_threads: read_file_trimmed(&format!(
+            "/sys/devices/system/cpu/cpu{}/topology/thread_siblings_list",
+            bench_core()
+        ))
+        .unwrap_or_else(|| "unknown".to_string()),
+
+        clocksource: read_file_trimmed(
+            "/sys/devices/system/clocksource/clocksource0/current_clocksource",
+        )
+        .unwrap_or_else(|| "unknown".to_string()),
         timer_resolution_ns: measure_timer_resolution(),
+        empty_interval_p50_ns: empty_interval.median_ns,
+        empty_interval_mean_ns: empty_interval.mean_ns,
+        empty_interval_zero_share: empty_interval.zero_share,
 
         // Crate versions parsed from Cargo.lock at build time (single source of truth).
         serde_json_version: env!("DEP_SERDE_JSON_VERSION").to_string(),
@@ -155,6 +194,16 @@ fn read_cpu_model() -> String {
             }
         }
     }
+    // Linux on ARM: /proc/cpuinfo has no model name, lscpu decodes the part number
+    if let Some(lscpu) = run_command("lscpu", &[]) {
+        for line in lscpu.lines() {
+            if let Some(val) = line.trim().strip_prefix("Model name:")
+                && val.trim() != "-"
+            {
+                return val.trim().to_string();
+            }
+        }
+    }
     // macOS: sysctl
     run_command("sysctl", &["-n", "machdep.cpu.brand_string"])
         .unwrap_or_else(|| "unknown".to_string())
@@ -179,6 +228,14 @@ fn read_cpu_cores() -> usize {
         if !cores.is_empty() {
             return cores.len();
         }
+    }
+    // Linux on ARM: /proc/cpuinfo has no core ids
+    if let Some(list) = run_command("lscpu", &["-p=CORE,SOCKET"]) {
+        return list
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+            .collect::<std::collections::HashSet<_>>()
+            .len();
     }
     // macOS
     run_command("sysctl", &["-n", "hw.physicalcpu"])
@@ -294,9 +351,28 @@ fn read_kernel_version() -> String {
     run_command("uname", &["-r"]).unwrap_or_else(|| "unknown".to_string())
 }
 
+/// First core this process may run on: the pinned core under `taskset`.
+fn bench_core() -> usize {
+    read_file_trimmed("/proc/self/status")
+        .and_then(|status| {
+            let list = status
+                .lines()
+                .find_map(|l| l.strip_prefix("Cpus_allowed_list:"))?;
+            list.trim().split([',', '-']).next()?.parse().ok()
+        })
+        .unwrap_or(0)
+}
+
+fn read_cpufreq(name: &str) -> Option<String> {
+    read_file_trimmed(&format!(
+        "/sys/devices/system/cpu/cpu{}/cpufreq/{}",
+        bench_core(),
+        name
+    ))
+}
+
 fn read_cpu_governor() -> String {
-    read_file_trimmed("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor")
-        .unwrap_or_else(|| "unknown".to_string())
+    read_cpufreq("scaling_governor").unwrap_or_else(|| "unknown".to_string())
 }
 
 fn read_turbo_boost() -> String {
@@ -316,12 +392,16 @@ fn read_turbo_boost() -> String {
             _ => "unknown".to_string(),
         };
     }
+    // The kernel exposes no switch, e.g. on ARM servers
+    if cfg!(target_os = "linux") {
+        return "not available".to_string();
+    }
     "unknown".to_string()
 }
 
 fn read_cpu_current_freq_mhz() -> String {
     // Linux: current CPU frequency from cpufreq
-    if let Some(khz) = read_file_trimmed("/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq")
+    if let Some(khz) = read_cpufreq("scaling_cur_freq")
         && let Ok(khz_val) = khz.parse::<u64>()
     {
         return format!("{}", khz_val / 1000);
@@ -344,6 +424,15 @@ fn measure_timer_resolution() -> u64 {
         }
     }
     if min_delta == u64::MAX { 0 } else { min_delta }
+}
+
+fn measure_empty_interval() -> LatencyStats {
+    let mut recorder = LatencyRecorder::new();
+    for _ in 0..100_000 {
+        let start = Instant::now();
+        recorder.record(start.elapsed());
+    }
+    recorder.finalize()
 }
 
 fn read_hostname() -> String {

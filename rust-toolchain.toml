@@ -1,0 +1,4 @@
+# The compiler of every published result. rustup selects and installs it by itself.
+[toolchain]
+channel = "1.94.0"
+components = ["clippy", "rustfmt"]

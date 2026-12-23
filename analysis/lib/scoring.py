@@ -46,7 +46,12 @@ PROFILES = {
     "throughput_oriented": {"TLP": 0.10, "TAR": 0.10, "LSC": 0.10, "SE": 0.20, "TP": 0.50},
 }
 
-PROTOCOL_ORDER = ["json", "bincode", "rkyv", "protobuf", "flatbuffers"]
+EXPECTED_RUNS = 30  # per protocol and scenario
+
+# Above this share of zero readings the percentiles mostly show the clock step.
+MAX_ZERO_SHARE = 0.01
+
+PROTOCOL_ORDER = ["json", "bincode", "rkyv", "protobuf", "flatbuffers", "sbe"]
 SCENARIO_ORDER = [
     "tick", "order", "book_small", "book_medium", "book_large", "mixed", "burst",
 ]
@@ -85,8 +90,25 @@ class ProtocolScenarioResult:
 
 
 def load_runs(csv_path: str) -> pd.DataFrame:
-    """Load all_runs.csv and validate."""
+    """Load all_runs.csv of the main experiment, refusing runs of another one."""
     df = pd.read_csv(csv_path)
+    # The March 2026 data has neither column.
+    if (df.get("access_mode", pd.Series("full", df.index)) != "full").any():
+        raise ValueError(f"{csv_path}: contains runs with partial access")
+    if (df.get("load_cores", pd.Series(0, df.index)) > 0).any():
+        raise ValueError(f"{csv_path}: contains runs under memory load")
+    return drop_undefined_ratios(df)
+
+
+def drop_undefined_ratios(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Ratios to a zero median become missing. The benchmark writes them so itself;
+    data before December 2026 has 1 for TAR and 0 for LSC, which look perfect.
+    """
+    df = df.copy()
+    for phase in ["encode", "decode", "rt"]:
+        ratios = [c for c in df if c.startswith(f"{phase}_tar_") or c == f"{phase}_lsc"]
+        df[ratios] = df[ratios].mask(df[f"{phase}_p50_ns"] == 0)
     return df
 
 
@@ -112,32 +134,49 @@ def validate_runs(df: pd.DataFrame) -> list[str]:
     for p in sorted(protocols):
         for s in sorted(scenarios):
             count = len(df[(df["protocol"] == p) & (df["scenario"] == s)])
-            if count != 30:
-                warnings.append(f"  {p}/{s}: {count} runs (expected 30)")
+            if count != EXPECTED_RUNS:
+                warnings.append(f"  {p}/{s}: {count} runs (expected {EXPECTED_RUNS})")
+
+    for s, group in df.groupby("scenario"):
+        if group.duplicated(["protocol", "seed"]).any():
+            warnings.append(f"  {s}: repeated runs")
+        if group.groupby("protocol")["seed"].agg(frozenset).nunique() > 1:
+            warnings.append(f"  {s}: protocols ran on different seeds, tests use the common ones")
 
     total = len(df)
-    expected_total = len(protocols) * len(scenarios) * 30
+    expected_total = len(protocols) * len(scenarios) * EXPECTED_RUNS
     if total != expected_total:
         warnings.append(f"Total rows: {total} (expected {expected_total})")
 
-    # Check throughput corpus exhaustion (single forward pass, no wrap-around).
-    # If all runs for a (protocol, scenario) exhausted the corpus, throughput
-    # was measured over a shorter-than-5s window. This is expected for small
-    # scenarios (e.g., OrderBook 95K messages) with fast protocols, but worth
-    # flagging for transparency.
+    for (p, s), group in df.groupby(["protocol", "scenario"]):
+        zero = (group["rt_p50_ns"] == 0).sum()
+        if zero:
+            warnings.append(
+                f"  {p}/{s}: median round-trip is 0 ns in {zero} runs, below the clock step: "
+                f"no TAR and LSC, and no ranking for this scenario"
+            )
+        # The March 2026 data has no zero shares; its clock never returned 0.
+        coarse = [
+            f"{phase} {group[f'{phase}_zero_share'].median():.0%}"
+            for phase in ["encode", "decode", "rt"]
+            if f"{phase}_zero_share" in group
+            and group[f"{phase}_zero_share"].median() > MAX_ZERO_SHARE
+        ]
+        if coarse:
+            warnings.append(
+                f"  {p}/{s}: the clock often reads 0 ns ({', '.join(coarse)}), "
+                f"percentiles and LSC show its step rather than the protocol"
+            )
+
+    # Expected with fast protocols: a single pass over the messages takes less than
+    # the 5-second window. One line, so that it does not bury the other warnings.
     if "throughput_corpus_exhausted" in df.columns:
-        for p in sorted(protocols):
-            for s in sorted(scenarios):
-                mask = (df["protocol"] == p) & (df["scenario"] == s)
-                subset = df[mask]
-                if len(subset) == 0:
-                    continue
-                exhausted = subset["throughput_corpus_exhausted"].sum()
-                if exhausted == len(subset):
-                    warnings.append(
-                        f"  {p}/{s}: all {exhausted} runs exhausted throughput corpus "
-                        f"(throughput measured over < 5s window)"
-                    )
+        exhausted = df.groupby(["protocol", "scenario"])["throughput_corpus_exhausted"].all()
+        if exhausted.any():
+            warnings.append(
+                f"  Throughput measured over less than 5 s, one pass over all messages, in "
+                f"{exhausted.sum()} of {len(exhausted)} protocol and scenario combinations"
+            )
 
     return warnings
 
@@ -204,7 +243,8 @@ def normalize_metrics(
     Min-max normalize metrics within each scenario (Section IV-B.1).
 
     Returns dict: (protocol, scenario) -> {metric_name: normalized_value}
-    Normalized: 0 = best, 1 = worst.
+    Normalized: 0 = best, 1 = worst. Scenarios where a metric is undefined for
+    some protocol are left out: a ranking without it would not be comparable.
     """
     # Group by scenario
     by_scenario: dict[str, list[ProtocolScenarioResult]] = {}
@@ -214,6 +254,8 @@ def normalize_metrics(
     normalized = {}
 
     for scenario, scenario_results in by_scenario.items():
+        if any(np.isnan(_get_metric_value(r, m)) for r in scenario_results for m in METRIC_NAMES):
+            continue
         for metric in METRIC_NAMES:
             values = [_get_metric_value(r, metric) for r in scenario_results]
             min_val = min(values)

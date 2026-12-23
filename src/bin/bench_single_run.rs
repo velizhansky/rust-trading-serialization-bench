@@ -12,7 +12,7 @@ use rust_trading_serialization_bench::evaluation::environment::{
 };
 use rust_trading_serialization_bench::evaluation::metrics::RunResult;
 use rust_trading_serialization_bench::evaluation::runner::{
-    EvaluationConfig, EvaluationRunner, ProtocolType,
+    AccessMode, EvaluationConfig, EvaluationRunner, ProtocolType,
 };
 use rust_trading_serialization_bench::evaluation::scenarios::Scenario;
 use serde::Serialize;
@@ -28,15 +28,17 @@ struct RunOutput {
 
 fn print_usage() {
     eprintln!(
-        "Usage: bench_single_run --protocol <name> --scenario <name> --seed <n> --run-index <n> --output-dir <path> [--quiet]"
+        "Usage: bench_single_run --protocol <name> --scenario <name> --seed <n> --run-index <n> --output-dir <path> [--mode <name>] [--load-cores <n>] [--quiet]"
     );
     eprintln!();
     eprintln!("Options:");
-    eprintln!("  --protocol     json|bincode|rkyv|protobuf|flatbuffers");
+    eprintln!("  --protocol     json|bincode|rkyv|protobuf|flatbuffers|sbe");
     eprintln!("  --scenario     tick|order|book_small|book_medium|book_large|mixed|burst");
     eprintln!("  --seed         Random seed (u64)");
     eprintln!("  --run-index    Run index (0-based)");
     eprintln!("  --output-dir   Directory to write results");
+    eprintln!("  --mode         full (default) | partial: read one price, book_* scenarios only");
+    eprintln!("  --load-cores   Record that <n> neighbouring cores run memory_load (default 0)");
     eprintln!("  --quiet        Suppress progress output");
 }
 
@@ -46,6 +48,8 @@ struct Args {
     seed: u64,
     run_index: usize,
     output_dir: String,
+    mode: AccessMode,
+    load_cores: usize,
     quiet: bool,
 }
 
@@ -57,6 +61,8 @@ fn parse_args() -> Result<Args, String> {
     let mut seed = None;
     let mut run_index = None;
     let mut output_dir = None;
+    let mut mode = AccessMode::default();
+    let mut load_cores = 0;
     let mut quiet = false;
 
     let mut i = 1;
@@ -98,6 +104,19 @@ fn parse_args() -> Result<Args, String> {
                 i += 1;
                 output_dir = Some(args.get(i).ok_or("--output-dir requires a value")?.clone());
             }
+            "--mode" => {
+                i += 1;
+                let name = args.get(i).ok_or("--mode requires a value")?;
+                mode = AccessMode::from_short_name(name)
+                    .ok_or_else(|| format!("Unknown mode: '{}'", name))?;
+            }
+            "--load-cores" => {
+                i += 1;
+                let val = args.get(i).ok_or("--load-cores requires a value")?;
+                load_cores = val
+                    .parse::<usize>()
+                    .map_err(|_| format!("Invalid load-cores: '{}'", val))?;
+            }
             "--quiet" => {
                 quiet = true;
             }
@@ -108,12 +127,23 @@ fn parse_args() -> Result<Args, String> {
         i += 1;
     }
 
+    let scenario: Scenario = scenario.ok_or("--scenario is required")?;
+    if !mode.supports(&scenario) {
+        return Err(format!(
+            "--mode {} is not available for scenario '{}'",
+            mode.short_name(),
+            scenario.short_name()
+        ));
+    }
+
     Ok(Args {
         protocol: protocol.ok_or("--protocol is required")?,
-        scenario: scenario.ok_or("--scenario is required")?,
+        scenario,
         seed: seed.ok_or("--seed is required")?,
         run_index: run_index.ok_or("--run-index is required")?,
         output_dir: output_dir.ok_or("--output-dir is required")?,
+        mode,
+        load_cores,
         quiet,
     })
 }
@@ -137,9 +167,10 @@ fn main() {
 
     if !args.quiet {
         eprintln!(
-            "Running: protocol={} scenario={} seed={} run_index={}",
+            "Running: protocol={} scenario={} mode={} seed={} run_index={}",
             args.protocol.short_name(),
             args.scenario.short_name(),
+            args.mode.short_name(),
             args.seed,
             args.run_index,
         );
@@ -154,10 +185,11 @@ fn main() {
         scenarios: vec![args.scenario],
         baseline_protocol: args.protocol,
     };
-    let runner = EvaluationRunner::new(config);
+    let runner = EvaluationRunner::new(config).with_access_mode(args.mode);
 
-    let result =
+    let mut result =
         runner.evaluate_single_run(args.protocol, &args.scenario, args.seed, args.run_index);
+    result.load_cores = args.load_cores;
 
     // Ensure output directory exists
     let output_dir = Path::new(&args.output_dir);
@@ -166,20 +198,23 @@ fn main() {
         process::exit(2);
     }
 
+    // Partial and loaded runs get their own names so they never overwrite the main ones.
+    let mode_prefix = match args.mode {
+        AccessMode::Full => "",
+        AccessMode::Partial => "partial_",
+    };
+    let load_prefix = match args.load_cores {
+        0 => String::new(),
+        n => format!("load{}_", n),
+    };
     let file_prefix = format!(
-        "run_{}_{}_{}",
+        "run_{}{}{}_{}_{}",
+        mode_prefix,
+        load_prefix,
         args.protocol.short_name(),
         args.scenario.short_name(),
         args.seed
     );
-
-    // Write CSV
-    let csv_path = output_dir.join(format!("{}.csv", file_prefix));
-    let csv_content = format!("{}\n{}\n", RunResult::csv_header(), result.to_csv_row());
-    if let Err(e) = fs::write(&csv_path, &csv_content) {
-        eprintln!("Error writing CSV: {}", e);
-        process::exit(2);
-    }
 
     // Write JSON
     let json_path = output_dir.join(format!("{}.json", file_prefix));
@@ -196,6 +231,14 @@ fn main() {
     };
     if let Err(e) = fs::write(&json_path, &json_content) {
         eprintln!("Error writing JSON: {}", e);
+        process::exit(2);
+    }
+
+    // Written last: --resume treats the CSV as proof of a finished run.
+    let csv_path = output_dir.join(format!("{}.csv", file_prefix));
+    let csv_content = format!("{}\n{}\n", RunResult::csv_header(), result.to_csv_row());
+    if let Err(e) = fs::write(&csv_path, &csv_content) {
+        eprintln!("Error writing CSV: {}", e);
         process::exit(2);
     }
 

@@ -2,6 +2,8 @@
 LaTeX table generation for IEEE Access format.
 """
 
+import pandas as pd
+
 from .scoring import (
     ProtocolScenarioResult,
     AggregatedMetric,
@@ -18,6 +20,7 @@ PROTOCOL_DISPLAY = {
     "rkyv": "rkyv",
     "protobuf": "Protobuf",
     "flatbuffers": "FlatBuffers",
+    "sbe": "SBE",
 }
 
 SCENARIO_DISPLAY = {
@@ -56,11 +59,15 @@ def _fmt_latency_us(m: AggregatedMetric) -> str:
 
 def _fmt_ratio(m: AggregatedMetric) -> str:
     """Format dimensionless ratio with CI."""
+    if pd.isna(m.median):
+        return "--"
     return f"{m.median:.2f} [{m.ci_low:.2f}, {m.ci_high:.2f}]"
 
 
 def _fmt_ratio_short(m: AggregatedMetric) -> str:
     """Format ratio without CI for compact tables."""
+    if pd.isna(m.median):
+        return "--"
     return f"{m.median:.3f}"
 
 
@@ -241,9 +248,9 @@ def generate_composite_score_table(
                 else:
                     vals.append("--")
 
-            mean_rank = rank_sum / rank_count if rank_count > 0 else 0
+            mean_rank = f"{rank_sum / rank_count:.1f}" if rank_count > 0 else "--"
             vals_str = " & ".join(vals)
-            lines.append(f"  {name} & {vals_str} & {mean_rank:.1f} \\\\")
+            lines.append(f"  {name} & {vals_str} & {mean_rank} \\\\")
 
         lines.append(r"\hline")
         lines.append(r"\end{tabular}")
@@ -286,7 +293,10 @@ def generate_monte_carlo_table(
         count = 0
 
         for scenario in SCENARIO_ORDER:
-            frac = win_fractions[protocol].get(scenario, 0.0)
+            if scenario not in win_fractions[protocol]:
+                vals.append("--")
+                continue
+            frac = win_fractions[protocol][scenario]
             vals.append(f"{frac * 100:.1f}")
             total += frac
             count += 1
@@ -299,4 +309,138 @@ def generate_monte_carlo_table(
     lines.append(r"\end{tabular}")
     lines.append(r"\end{table}")
 
+    return "\n".join(lines)
+
+
+def generate_significance_table(comparison: pd.DataFrame) -> str:
+    """Protocol pairs with a significant difference, per scenario and metric."""
+    metrics = list(comparison["metric"].unique())
+    lines = [
+        r"\begin{table}[htbp]",
+        r"\centering",
+        r"\caption{Protocol Pairs with a Significant Difference"
+        r" (Paired Wilcoxon Test, Holm-Adjusted $p < 0.05$)}",
+        r"\label{tab:significance}",
+        f"\\begin{{tabular}}{{l{'r' * len(metrics)}}}",
+        r"\hline",
+        "Scenario & " + " & ".join(metrics) + r" \\",
+        r"\hline",
+    ]
+    for scenario in SCENARIO_ORDER:
+        rows = comparison[comparison["scenario"] == scenario]
+        if rows.empty:
+            continue
+        cells = []
+        for metric in metrics:
+            significant = rows.loc[rows["metric"] == metric, "significant"]
+            cells.append(f"{significant.sum()}/{len(significant)}")
+        lines.append(f"  {SCENARIO_DISPLAY[scenario]} & " + " & ".join(cells) + r" \\")
+    lines += [r"\hline", r"\end{tabular}", r"\end{table}"]
+    return "\n".join(lines)
+
+
+def generate_machine_rank_table(
+    results: dict[str, list[ProtocolScenarioResult]],
+    agreement: pd.DataFrame,
+) -> str:
+    """Round-trip p99 rank of each protocol on each machine, and pairwise agreement."""
+    machines = list(results)
+    lines = [
+        r"\begin{table*}[htbp]",
+        r"\centering",
+        r"\caption{Rank by Round-Trip p99 on Each Machine (" + " / ".join(machines) + ")}",
+        r"\label{tab:machine_ranks}",
+        f"\\begin{{tabular}}{{l{'c' * len(SCENARIO_ORDER)}}}",
+        r"\hline",
+        "Protocol & " + " & ".join(SCENARIO_SHORT[s] for s in SCENARIO_ORDER) + r" \\",
+        r"\hline",
+    ]
+    ranks = {}
+    for machine, machine_results in results.items():
+        for scenario in SCENARIO_ORDER:
+            tlp = {r.protocol: r.tlp.median for r in machine_results if r.scenario == scenario}
+            for protocol, value in tlp.items():
+                # Equal medians share a rank.
+                ranks[machine, scenario, protocol] = 1 + sum(v < value for v in tlp.values())
+    for protocol in PROTOCOL_ORDER:
+        cells = [
+            " / ".join(str(ranks.get((m, s, protocol), "--")) for m in machines)
+            for s in SCENARIO_ORDER
+        ]
+        lines.append(f"  {PROTOCOL_DISPLAY[protocol]} & " + " & ".join(cells) + r" \\")
+    lines.append(r"\hline")
+
+    tlp_pairs = agreement[agreement["metric"] == "TLP"]
+    for verdict in ["agree", "inconclusive", "conflict"]:
+        cells = []
+        for scenario in SCENARIO_ORDER:
+            verdicts = tlp_pairs.loc[tlp_pairs["scenario"] == scenario, "verdict"]
+            cells.append(f"{(verdicts == verdict).sum()}/{len(verdicts)}")
+        lines.append(f"  Pairs: {verdict} & " + " & ".join(cells) + r" \\")
+    lines += [r"\hline", r"\end{tabular}", r"\end{table*}"]
+    return "\n".join(lines)
+
+
+def generate_ranking_variants_table(variants: pd.DataFrame) -> str:
+    """Winning protocol per scenario when the ranking method or its input changes."""
+    lines = [
+        r"\begin{table*}[htbp]",
+        r"\centering",
+        r"\caption{Best Protocol under Other Ranking Methods, without One Metric, and without"
+        r" JSON ($\tau$: Mean Kendall Correlation with the Weighted-Sum Order)}",
+        r"\label{tab:ranking_variants}",
+        f"\\begin{{tabular}}{{l{'l' * len(SCENARIO_ORDER)}r}}",
+        r"\hline",
+        "Variant & " + " & ".join(SCENARIO_SHORT[s] for s in SCENARIO_ORDER) + r" & $\tau$ \\",
+    ]
+    for profile, rows in variants.groupby("profile", sort=False):
+        title = profile.replace("_", "-").title()
+        lines += [
+            r"\hline",
+            f"\\multicolumn{{{len(SCENARIO_ORDER) + 2}}}{{l}}{{\\textbf{{{title}}}}} \\\\",
+        ]
+        for variant, cells in rows.groupby("variant", sort=False):
+            winners = cells.set_index("scenario")["winner"]
+            names = [
+                " = ".join(PROTOCOL_DISPLAY[p] for p in winners[s].split("="))
+                if isinstance(winners.get(s), str)
+                else "--"
+                for s in SCENARIO_ORDER
+            ]
+            tau = cells["kendall_tau"].mean()
+            lines.append(f"  {variant} & " + " & ".join(names) + f" & {tau:.2f} \\\\")
+    lines += [r"\hline", r"\end{tabular}", r"\end{table*}"]
+    return "\n".join(lines)
+
+
+def generate_weight_robustness_table(robustness: pd.DataFrame) -> str:
+    """Most frequent winner under random weights that keep a profile's priority order."""
+    lines = [
+        r"\begin{table*}[htbp]",
+        r"\centering",
+        r"\caption{Most Frequent Best Protocol and Its Share (\%) of Random Weights"
+        r" That Keep the Priority Order of the Profile}",
+        r"\label{tab:weight_robustness}",
+        f"\\begin{{tabular}}{{l{'l' * len(SCENARIO_ORDER)}}}",
+        r"\hline",
+        "Method & " + " & ".join(SCENARIO_SHORT[s] for s in SCENARIO_ORDER) + r" \\",
+    ]
+    for profile, rows in robustness.groupby("profile", sort=False):
+        title = profile.replace("_", "-").title()
+        lines += [
+            r"\hline",
+            f"\\multicolumn{{{len(SCENARIO_ORDER) + 1}}}{{l}}{{\\textbf{{{title}}}}} \\\\",
+        ]
+        for method, wins in rows.groupby("method", sort=False):
+            cells = []
+            for scenario in SCENARIO_ORDER:
+                shares = wins[wins["scenario"] == scenario]
+                if shares.empty:
+                    cells.append("--")
+                    continue
+                best = shares.loc[shares["win_fraction"].idxmax()]
+                name = PROTOCOL_DISPLAY[best["protocol"]]
+                cells.append(f"{name} {best['win_fraction'] * 100:.0f}")
+            lines.append(f"  {method} & " + " & ".join(cells) + r" \\")
+    lines += [r"\hline", r"\end{tabular}", r"\end{table*}"]
     return "\n".join(lines)

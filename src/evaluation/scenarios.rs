@@ -1,7 +1,7 @@
 //! Workload generation for evaluation scenarios (Section V-D).
 //!
 //! Each scenario produces a deterministic sequence of trading messages from a
-//! given seed via ChaCha20 PRNG (`StdRng`). Consecutive seeds (42–71) yield
+//! given seed via ChaCha12 PRNG (`StdRng`). Consecutive seeds (42–71) yield
 //! 30 distinct but reproducible replications per (protocol, scenario) pair
 //! (Section IV-C.1).
 
@@ -53,6 +53,34 @@ pub enum Message {
     Tick(Tick),
     Order(Order),
     OrderBook(OrderBook),
+}
+
+impl Message {
+    /// Message types in the mixed scenarios (S6, S7), named after the
+    /// single-type scenario that uses the same message.
+    pub const TYPE_NAMES: [&'static str; 5] =
+        ["tick", "order", "book_small", "book_medium", "book_large"];
+
+    /// The id that `access_*` returns, used to check that the right message was read.
+    pub fn id(&self) -> u64 {
+        match self {
+            Message::Tick(tick) => tick.instrument_id,
+            Message::Order(order) => order.order_id,
+            Message::OrderBook(book) => book.instrument_id,
+        }
+    }
+
+    pub fn type_name(&self) -> &'static str {
+        match self {
+            Message::Tick(_) => "tick",
+            Message::Order(_) => "order",
+            Message::OrderBook(book) => match book.bids.len() {
+                0..=5 => "book_small",
+                6..=20 => "book_medium",
+                _ => "book_large",
+            },
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -116,6 +144,11 @@ impl Scenario {
             }
             Scenario::BurstTraffic => "Peak load during market events",
         }
+    }
+
+    /// True for scenarios that combine several message types.
+    pub fn is_mixed(&self) -> bool {
+        matches!(self, Scenario::MixedWorkload | Scenario::BurstTraffic)
     }
 
     pub fn sample_count(&self) -> usize {

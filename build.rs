@@ -5,6 +5,7 @@ fn main() {
     println!("cargo:rerun-if-changed=schemas/trading.fbs");
     println!("cargo:rerun-if-changed=schemas/trading.proto");
     println!("cargo:rerun-if-changed=Cargo.lock");
+    println!("cargo:rerun-if-changed=Cargo.toml");
 
     // --- FlatBuffers PATH setup ---
     let path = std::env::var("PATH").unwrap_or_default();
@@ -36,7 +37,7 @@ fn main() {
         "Failed to compile FlatBuffers schema. \
          Ensure 'flatc' is installed: \
          macOS: brew install flatbuffers | \
-         Ubuntu: sudo apt install flatbuffers-compiler",
+         Ubuntu: scripts/setup_environment.sh builds the matching version",
     );
 
     // --- Generate Protobuf Rust code from .proto schema (Section V-C) ---
@@ -56,12 +57,14 @@ fn main() {
     // Cargo build profile, optimization level, and LTO setting
     let profile = std::env::var("PROFILE").unwrap_or_else(|_| "unknown".into());
     let opt_level = std::env::var("OPT_LEVEL").unwrap_or_else(|_| "unknown".into());
-    // LTO is not directly available as an env var in build scripts;
+    // LTO and codegen-units are not available as env vars in build scripts;
     // parse from Cargo.toml [profile.release] if present.
-    let lto = parse_lto_from_cargo_toml().unwrap_or_else(|| "default".into());
+    let lto = parse_release_profile("lto").unwrap_or_else(|| "default".into());
+    let codegen_units = parse_release_profile("codegen-units").unwrap_or_else(|| "default".into());
     println!("cargo:rustc-env=BUILD_PROFILE={}", profile);
     println!("cargo:rustc-env=BUILD_OPT_LEVEL={}", opt_level);
     println!("cargo:rustc-env=BUILD_LTO={}", lto);
+    println!("cargo:rustc-env=BUILD_CODEGEN_UNITS={}", codegen_units);
 
     // rustc version
     if let Ok(output) = std::process::Command::new("rustc")
@@ -71,6 +74,8 @@ fn main() {
     {
         println!("cargo:rustc-env=BUILD_RUSTC_VERSION={}", version.trim());
     }
+
+    println!("cargo:rustc-env=BUILD_GIT_COMMIT={}", git_commit());
 
     // Parse dependency versions from Cargo.lock (single source of truth)
     if let Ok(lock_content) = std::fs::read_to_string("Cargo.lock") {
@@ -90,8 +95,44 @@ fn main() {
     }
 }
 
-/// Extract LTO setting from Cargo.toml [profile.release] section.
-fn parse_lto_from_cargo_toml() -> Option<String> {
+/// Commit of the sources, "-dirty" if they differ from it, "unknown" without git.
+fn git_commit() -> String {
+    const SOURCES: [&str; 6] = [
+        "src",
+        "crates",
+        "schemas",
+        "build.rs",
+        "Cargo.toml",
+        "Cargo.lock",
+    ];
+    for path in SOURCES.into_iter().chain([".git/logs/HEAD"]) {
+        if Path::new(path).exists() {
+            println!("cargo:rerun-if-changed={}", path);
+        }
+    }
+    let git = |args: &[&str]| {
+        std::process::Command::new("git")
+            // The setup script builds as root in a directory owned by another user.
+            .args(["-c", "safe.directory=*"])
+            .args(args)
+            .output()
+            .ok()
+    };
+    let Some(head) = git(&["rev-parse", "HEAD"]).filter(|o| o.status.success()) else {
+        return "unknown".into();
+    };
+    let commit = String::from_utf8_lossy(&head.stdout).trim().to_string();
+    let mut diff = vec!["diff", "--quiet", "HEAD", "--"];
+    diff.extend(SOURCES);
+    diff.push(":!*.DS_Store");
+    match git(&diff) {
+        Some(output) if output.status.success() => commit,
+        _ => commit + "-dirty",
+    }
+}
+
+/// Extract a setting from the Cargo.toml [profile.release] section.
+fn parse_release_profile(key: &str) -> Option<String> {
     let content = std::fs::read_to_string("Cargo.toml").ok()?;
     let mut in_profile_release = false;
     for line in content.lines() {
@@ -101,8 +142,8 @@ fn parse_lto_from_cargo_toml() -> Option<String> {
         } else if trimmed.starts_with('[') {
             in_profile_release = false;
         } else if in_profile_release
-            && trimmed.starts_with("lto")
-            && let Some(val) = trimmed.split('=').nth(1)
+            && let Some((name, val)) = trimmed.split_once('=')
+            && name.trim() == key
         {
             return Some(val.trim().trim_matches('"').to_string());
         }

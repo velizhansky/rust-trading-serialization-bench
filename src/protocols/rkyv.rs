@@ -1,11 +1,11 @@
+use super::EncodedMessage;
 use crate::messages::{Order, OrderBook, Tick};
 use rkyv::rancor::Error as RkyvError;
 use std::hint::black_box;
 
-pub fn encode_tick(tick: &Tick) -> Vec<u8> {
-    rkyv::to_bytes::<RkyvError>(tick)
-        .expect("rkyv encode tick")
-        .into_vec()
+pub fn encode_tick(tick: &Tick) -> EncodedMessage {
+    let buffer = rkyv::to_bytes::<RkyvError>(tick).expect("rkyv encode tick");
+    EncodedMessage::Aligned(buffer)
 }
 
 /// Traditional decode: materializes owned Tick. Used for correctness checks.
@@ -30,10 +30,9 @@ pub fn access_tick(bytes: &[u8]) -> u64 {
     archived.instrument_id.into()
 }
 
-pub fn encode_order(order: &Order) -> Vec<u8> {
-    rkyv::to_bytes::<RkyvError>(order)
-        .expect("rkyv encode order")
-        .into_vec()
+pub fn encode_order(order: &Order) -> EncodedMessage {
+    let buffer = rkyv::to_bytes::<RkyvError>(order).expect("rkyv encode order");
+    EncodedMessage::Aligned(buffer)
 }
 
 pub fn decode_order(bytes: &[u8]) -> Order {
@@ -57,10 +56,9 @@ pub fn access_order(bytes: &[u8]) -> u64 {
     archived.order_id.into()
 }
 
-pub fn encode_order_book(book: &OrderBook) -> Vec<u8> {
-    rkyv::to_bytes::<RkyvError>(book)
-        .expect("rkyv encode order_book")
-        .into_vec()
+pub fn encode_order_book(book: &OrderBook) -> EncodedMessage {
+    let buffer = rkyv::to_bytes::<RkyvError>(book).expect("rkyv encode order_book");
+    EncodedMessage::Aligned(buffer)
 }
 
 pub fn decode_order_book(bytes: &[u8]) -> OrderBook {
@@ -85,4 +83,12 @@ pub fn access_order_book(bytes: &[u8]) -> u64 {
         black_box(level.quantity);
     }
     archived.instrument_id.into()
+}
+
+/// Reads only the first ask price from the archived view. `rkyv::access` still
+/// validates the whole buffer first.
+pub fn access_top_ask(bytes: &[u8]) -> Option<i64> {
+    let archived = rkyv::access::<rkyv::Archived<OrderBook>, RkyvError>(bytes)
+        .expect("rkyv access order_book");
+    archived.asks.first().map(|l| l.price.into())
 }

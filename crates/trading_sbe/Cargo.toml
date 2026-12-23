@@ -1,0 +1,10 @@
+[package]
+name = "trading_sbe"
+version = "0.1.0"
+authors = ["sbetool"]
+description = "Trading messages for the serialization benchmark"
+edition = "2021"
+
+[lib]
+name = "trading_sbe"
+path = "src/lib.rs"

@@ -8,8 +8,9 @@ Two methods to assess whether protocol rankings are robust to weight choice:
    emphasis shifts the winning protocol.
 
 2. Monte Carlo robustness: sample 10,000 weight vectors uniformly from the
-   5-simplex via symmetric Dirichlet(1,1,1,1,1). Reports the fraction of
-   configurations where each protocol achieves the lowest composite score.
+   4-simplex (five weights that sum to 1) via symmetric Dirichlet(1,1,1,1,1).
+   Reports the fraction of configurations where each protocol achieves the
+   lowest composite score.
 """
 
 import numpy as np

@@ -1,3 +1,4 @@
+use super::EncodedMessage;
 use crate::messages::{Order, OrderBook, OrderType, PriceLevel, Side, Tick};
 use std::hint::black_box;
 
@@ -39,7 +40,7 @@ fn from_fb_order_type(order_type: trading_fbs::OrderType) -> OrderType {
     }
 }
 
-pub fn encode_tick(tick: &Tick) -> Vec<u8> {
+pub fn encode_tick(tick: &Tick) -> EncodedMessage {
     let mut builder = flatbuffers::FlatBufferBuilder::with_capacity(256);
 
     let fb_tick = trading_fbs::Tick::create(
@@ -57,7 +58,8 @@ pub fn encode_tick(tick: &Tick) -> Vec<u8> {
     );
 
     builder.finish(fb_tick, None);
-    builder.finished_data().to_vec()
+    let (buffer, start) = builder.collapse();
+    EncodedMessage::Tail { buffer, start }
 }
 
 /// Traditional decode: materializes owned Tick. Used for correctness checks.
@@ -91,7 +93,7 @@ pub fn access_tick(bytes: &[u8]) -> u64 {
     fb.instrument_id()
 }
 
-pub fn encode_order(order: &Order) -> Vec<u8> {
+pub fn encode_order(order: &Order) -> EncodedMessage {
     let mut builder = flatbuffers::FlatBufferBuilder::with_capacity(1024);
 
     let symbol = builder.create_string(&order.symbol);
@@ -113,7 +115,8 @@ pub fn encode_order(order: &Order) -> Vec<u8> {
     );
 
     builder.finish(fb_order, None);
-    builder.finished_data().to_vec()
+    let (buffer, start) = builder.collapse();
+    EncodedMessage::Tail { buffer, start }
 }
 
 pub fn decode_order(bytes: &[u8]) -> Order {
@@ -149,7 +152,7 @@ pub fn access_order(bytes: &[u8]) -> u64 {
     fb.order_id()
 }
 
-pub fn encode_order_book(book: &OrderBook) -> Vec<u8> {
+pub fn encode_order_book(book: &OrderBook) -> EncodedMessage {
     let mut builder = flatbuffers::FlatBufferBuilder::with_capacity(4096);
 
     let bids: Vec<_> = book
@@ -179,7 +182,8 @@ pub fn encode_order_book(book: &OrderBook) -> Vec<u8> {
     );
 
     builder.finish(fb_book, None);
-    builder.finished_data().to_vec()
+    let (buffer, start) = builder.collapse();
+    EncodedMessage::Tail { buffer, start }
 }
 
 pub fn decode_order_book(bytes: &[u8]) -> OrderBook {
@@ -243,4 +247,12 @@ pub fn access_order_book(bytes: &[u8]) -> u64 {
         }
     }
     fb.instrument_id()
+}
+
+/// Reads only the first ask price through the vector accessor. `root` still runs
+/// the FlatBuffers verifier first.
+pub fn access_top_ask(bytes: &[u8]) -> Option<i64> {
+    let fb = flatbuffers::root::<trading_fbs::OrderBook>(bytes).expect("Invalid FlatBuffers data");
+    let asks = fb.asks()?;
+    (!asks.is_empty()).then(|| asks.get(0).price())
 }
