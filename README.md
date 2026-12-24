@@ -29,8 +29,8 @@ The benchmark evaluates six serialization protocols across seven trading-domain 
 | S2 | Order Entry | Order (9 fields, 2 var-length strings) | 500,000 |
 | S3 | OrderBook Small | OrderBook (5 levels per side) | 100,000 |
 | S4 | OrderBook Medium | OrderBook (20 levels per side) | 100,000 |
-| S5 | OrderBook Large | OrderBook (70–100 levels per side) | 100,000 |
-| S6 | Mixed Workload | 70% ticks, 20% orders, 7/2/1% books | 1,000,000 |
+| S5 | OrderBook Large | OrderBook (100 levels per side) | 100,000 |
+| S6 | Mixed Workload | 70% ticks, 20% orders, 6/2/2% books | 1,000,000 |
 | S7 | Burst Traffic | 90% mixed + 10% tick burst | 1,000,000 |
 
 ### Experimental Design
@@ -174,7 +174,7 @@ cargo test
 The test suite (51 tests) validates:
 
 - **Serialization correctness**: roundtrip encode→decode for all 6 protocols × 3 message types on generated messages and edge cases (integer limits, empty and non-ASCII strings, empty and deep order books), the access path used in the benchmark, and the SBE wire layout
-- **Scenario generation**: determinism across runs, correct message counts, mixed workload distribution within tolerance, burst traffic structure, OrderBook-Large depth range (70–100 levels), symbol/client_order_id string length ranges, shared instrument ID set across message types
+- **Scenario generation**: determinism across runs, correct message counts, mixed workload distribution within tolerance, burst traffic structure, order book depth (5, 20 and 100 levels), symbol/client_order_id string length ranges, shared instrument ID set across message types
 - **Metrics**: percentile accuracy, tail amplification ratio computation, jitter coefficient, LSC (MAD/median) exact computation and CV fallback, round-trip histogram additivity, CSV column count consistency, clock step detection
 - **Runner**: measurement phase ordering, amplification computation, throughput no-wrap-around invariant, corpus exhaustion flag consistency, network runs over loopback for every protocol
 

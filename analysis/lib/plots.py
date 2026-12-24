@@ -178,7 +178,7 @@ def tar_comparison(results, scenarios, protocols, plots_dir):
 
 
 def complexity_scaling(results, protocols, plots_dir):
-    depths = {"book_small": "5", "book_medium": "20", "book_large": "70–100"}
+    depths = {"book_small": "5", "book_medium": "20", "book_large": "100"}
     by_key = {(r.protocol, r.scenario): r.tlp for r in results}
     protocols = [p for p in protocols if all((p, s) in by_key for s in depths)]
     if not protocols:

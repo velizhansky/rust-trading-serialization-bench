@@ -34,9 +34,10 @@ const BASE_TIMESTAMP: u64 = 1704067200000000000;
 // S6/S7 mixed workload distribution (Section V-D.2, Table III).
 pub const MIXED_TICK_RATIO: f64 = 0.70;
 pub const MIXED_ORDER_RATIO: f64 = 0.20;
-pub const MIXED_BOOK_SMALL_RATIO: f64 = 0.07;
+pub const MIXED_BOOK_SMALL_RATIO: f64 = 0.06;
 pub const MIXED_BOOK_MEDIUM_RATIO: f64 = 0.02;
-// Remaining 1% = large order books (100 levels).
+// Remaining 2% = large order books (100 levels). At 1% the p99 could fall on either
+// side of the boundary between medium and large books, depending on the seed.
 
 // Buy/sell asymmetry by message type (Section V-D.1):
 //   Ticks:  52% buy / 48% sell — reflects execution-side bias where
@@ -140,7 +141,7 @@ impl Scenario {
             Scenario::OrderBookMedium => "Liquid instrument order book",
             Scenario::OrderBookLarge => "Deep market order book",
             Scenario::MixedWorkload => {
-                "Realistic trading session (70% ticks, 20% orders, 7% small books, 2% medium books, 1% large books)"
+                "Realistic trading session (70% ticks, 20% orders, 6% small books, 2% medium books, 2% large books)"
             }
             Scenario::BurstTraffic => "Peak load during market events",
         }
@@ -259,26 +260,18 @@ fn generate_order(rng: &mut StdRng, order_id: u64, base_ts: u64) -> Order {
 
 /// Generate a single OrderBook message (Section V-D.3).
 /// Nested variable-length arrays of PriceLevel (price: i64, quantity: i64).
-/// For S5 (levels=100), actual depth varies 70–100 per side (Section V-D.1)
-/// to exercise dynamic buffer sizing.
+/// The depth is fixed: a random one would spread the latencies of S3–S5 even for
+/// a protocol whose cost per level is constant.
 fn generate_order_book(rng: &mut StdRng, seq_num: u64, levels: usize, base_ts: u64) -> OrderBook {
     let instrument_idx = rng.random_range(0..INSTRUMENTS.len());
     let price_idx = rng.random_range(0..BASE_PRICES.len());
     let base_price = BASE_PRICES[price_idx];
     let ts_jitter = rng.random_range(0..=50000); // 0–50μs jitter for book updates (Section V-D.3)
 
-    // S5 (levels>20): random depth between 70% and 100% of target (Section V-D.1).
-    // S3/S4 (levels≤20): fixed depth.
-    let actual_levels = if levels > 20 {
-        rng.random_range((levels * 7 / 10)..=levels)
-    } else {
-        levels
-    };
+    let mut bids = Vec::with_capacity(levels);
+    let mut asks = Vec::with_capacity(levels);
 
-    let mut bids = Vec::with_capacity(actual_levels);
-    let mut asks = Vec::with_capacity(actual_levels);
-
-    for level in 0..actual_levels {
+    for level in 0..levels {
         let spread = (level as i64 + 1) * rng.random_range(50..200);
         let quantity_variance = rng.random_range(0..5000);
 
@@ -351,7 +344,7 @@ fn generate_order_books_high_entropy(count: usize, levels: usize, seed: u64) -> 
 
 /// Shared helper: generates a single mixed-distribution message.
 /// Used by both MixedWorkload (S6) and the normal phase of BurstTraffic (S7).
-/// Distribution: 70% ticks, 20% orders, 7% small books, 2% medium books, 1% large books.
+/// Distribution: 70% ticks, 20% orders, 6% small books, 2% medium books, 2% large books.
 fn generate_mixed_message(rng: &mut StdRng, idx: usize, base_ts: u64) -> Message {
     let selector: f64 = rng.random();
 
@@ -388,7 +381,7 @@ fn generate_burst_traffic(count: usize, seed: u64) -> Vec<Message> {
     let normal_size = count * 9 / 10;
     let burst_size = count - normal_size;
 
-    // Normal phase: same S6 distribution (70/20/7/2/1)
+    // Normal phase: same S6 distribution (70/20/6/2/2)
     for i in 0..normal_size {
         messages.push(generate_mixed_message(&mut rng, i, BASE_TIMESTAMP));
     }

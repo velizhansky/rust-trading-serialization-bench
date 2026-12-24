@@ -237,7 +237,7 @@ fn test_breakdown_by_message_type() {
         .collect();
     let total = mixed.measured_messages as f64;
     assert_eq!(counts.iter().sum::<u64>(), mixed.measured_messages as u64);
-    for (count, share) in counts.iter().zip([0.70, 0.20, 0.07, 0.02, 0.01]) {
+    for (count, share) in counts.iter().zip([0.70, 0.20, 0.06, 0.02, 0.02]) {
         assert!((*count as f64 / total - share).abs() < 0.005);
     }
 

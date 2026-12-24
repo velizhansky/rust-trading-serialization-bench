@@ -103,9 +103,10 @@ fn test_mixed_workload_distribution() {
         MIXED_BOOK_MEDIUM_RATIO
     );
 
+    // The share of large books stays clearly above 1%.
     assert!(
-        book_large_ratio < 0.02,
-        "Large book ratio {:.2} should be less than 0.02",
+        (book_large_ratio - 0.02).abs() < 0.002,
+        "Large book ratio {:.4} should be close to 0.02",
         book_large_ratio
     );
 }
@@ -275,23 +276,20 @@ fn test_order_instrument_id_from_instrument_set() {
     }
 }
 
-/// Verify OrderBook large (S5) has 70–100 levels per side (Section V-D.1).
+/// Verify every order book scenario has a fixed depth, equal on both sides (Section V-D.1).
 #[test]
-fn test_order_book_large_level_range() {
-    let messages = Scenario::OrderBookLarge.generate_messages_with_seed(42);
-    for msg in &messages[..100] {
-        if let Message::OrderBook(book) = msg {
-            let bid_levels = book.bids.len();
-            let ask_levels = book.asks.len();
-            assert!(
-                (70..=100).contains(&bid_levels),
-                "OrderBook bids has {} levels, expected 70–100",
-                bid_levels
-            );
-            assert_eq!(
-                bid_levels, ask_levels,
-                "bids and asks should have equal depth"
-            );
+fn test_order_book_depth_is_fixed() {
+    for (scenario, levels) in [
+        (Scenario::OrderBookSmall, 5),
+        (Scenario::OrderBookMedium, 20),
+        (Scenario::OrderBookLarge, 100),
+    ] {
+        for msg in &scenario.generate_messages_with_seed(42)[..100] {
+            let Message::OrderBook(book) = msg else {
+                panic!("{} should contain only order books", scenario.name());
+            };
+            assert_eq!(book.bids.len(), levels);
+            assert_eq!(book.asks.len(), levels);
         }
     }
 }
