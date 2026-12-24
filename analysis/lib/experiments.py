@@ -150,23 +150,29 @@ def _ratio_cells(row: pd.Series, digits: int) -> str:
 def load_message_types(df: pd.DataFrame, runs_dir: str) -> pd.DataFrame:
     """
     Round-trip latency per message type, plus the whole mix as type "all", from
-    the per-run JSON files that belong to the S6 and S7 rows of `df`. They are in
-    `runs_dir` itself or in its raw_runs.zip. Empty if the runs predate the breakdown.
+    the per-run JSON files that belong to the S6 and S7 rows of `df`. Each file is
+    taken from `runs_dir` or, if it is not there, from its raw_runs.zip. Empty if
+    the runs predate the breakdown.
     """
-    files, archive = Path(runs_dir), Path(runs_dir, "raw_runs.zip")
-    if archive.exists() and not any(files.glob("run_*.json")):
-        files = zipfile.Path(archive)
-    rows = []
+    places, archive = [Path(runs_dir)], Path(runs_dir, "raw_runs.zip")
+    if archive.exists():
+        places.append(zipfile.Path(archive))
+    rows, missing = [], []
     for scenario in ["mixed", "burst"]:
         for row in df[df["scenario"] == scenario].itertuples():
-            path = files / f"run_{row.protocol}_{scenario}_{row.seed}.json"
-            if not path.exists():
+            name = f"run_{row.protocol}_{scenario}_{row.seed}.json"
+            path = next((place / name for place in places if (place / name).exists()), None)
+            if path is None:
+                missing.append(name)
                 continue
             run = json.loads(path.read_text(encoding="utf-8"))["run"]
-            if run["roundtrip_latency"]["p99_ns"] != row.rt_p99_ns:
+            found = (run["protocol_name"], run["scenario_name"], run["seed"],
+                     run["roundtrip_latency"]["p99_ns"])
+            if found != (row.protocol, scenario, row.seed, row.rt_p99_ns):
                 raise ValueError(f"{path} and the CSV come from different runs")
             by_type = run.get("by_message_type")
             if not by_type:
+                missing.append(name)
                 continue
             parts = by_type + [
                 {"message_type": "all", "roundtrip_latency": run["roundtrip_latency"]}
@@ -183,6 +189,8 @@ def load_message_types(df: pd.DataFrame, runs_dir: str) -> pd.DataFrame:
                     # A zero median is below the timer step and says nothing about the ratio.
                     "tar": latency["tail_amplification_p99"] if latency["median_ns"] else np.nan,
                 })
+    if rows and missing:
+        raise ValueError(f"no per-type data for {len(missing)} runs, first {missing[0]}")
     return pd.DataFrame(rows)
 
 

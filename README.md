@@ -2,7 +2,7 @@
 
 Supplementary code and data for the paper:
 
-> P. Velizhansky, "Tail-Aware Evaluation of Serialization Protocols in Rust for Latency-Sensitive Trading Workloads," *IEEE Access*, 2026.
+> P. Velizhansky, "Tail-Aware Evaluation of Serialization Protocols in Rust for Latency-Sensitive Trading Workloads."
 
 This repository contains the complete benchmark implementation, raw experimental data, and analysis pipeline required to reproduce the results reported in the paper.
 
@@ -138,13 +138,13 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --defaul
 pip install -r analysis/requirements.txt
 ```
 
-Alternatively, run the automated setup:
+Alternatively, run the automated setup, which covers everything except the Python packages for the analysis:
 
 ```bash
 sudo bash scripts/setup_environment.sh
 ```
 
-This installs all packages, configures the CPU governor to `performance`, disables Turbo Boost, deep sleep of idle cores and delayed network interrupts, stops `irqbalance`, moves device interrupts off the benchmark core, and builds the project. Apart from the packages and the build, these settings do not survive a reboot: run the script again after one.
+This installs the system packages, `flatc` and Rust, configures the CPU governor to `performance`, disables Turbo Boost, deep sleep of idle cores and delayed network interrupts, stops `irqbalance`, moves device interrupts off the benchmark core, and builds the project. `irqbalance` stays disabled after a reboot (undo with `sudo systemctl enable --now irqbalance`); the other settings are lost, so run the script again after one.
 
 ## Build
 
@@ -278,7 +278,7 @@ python analysis/analyze.py \
   --output analysis/output/
 ```
 
-The input must come from the main experiment; files with partial access or memory load runs are rejected. The other experiments do not enter the composite score. Partial access and memory load are compared, seed by seed, with the baseline runs in the same file; network runs are compared with the control and, in `network_pairs.csv`, with each other. The difference from the control is not the time of the codec: formats other than SBE also send a different number of bytes. The separately measured `encode_*` and `decode_*` show the codec alone. The breakdown of S6 and S7 by message type is read from the per-run JSON files next to the input or in its `raw_runs.zip`.
+The input must come from the main experiment; files with partial access or memory load runs are rejected. The other experiments do not enter the composite score. Partial access and memory load are compared, seed by seed, with the baseline runs in the same file; network runs are compared with the control and, in `network_pairs.csv`, with each other. The difference from the control is not the time of the codec: formats other than SBE also send a different number of bytes. The separately measured `encode_*` and `decode_*` show the codec alone. The breakdown of S6 and S7 by message type comes from the per-run JSON files: each is read from the directory of the input or, if it is not there, from its `raw_runs.zip`. The analysis stops if only some of the runs have it.
 
 The pipeline:
 1. Loads and validates `all_runs.csv` (30 runs per protocol and scenario)
@@ -297,6 +297,8 @@ Protocols run on the same seeds, so runs are compared in pairs with the exact Wi
 ### Ranking Robustness
 
 The composite score is a weighted sum, and its weights are a choice. The analysis therefore repeats the ranking with TOPSIS, a weighted product and a weighted rank sum, leaves out each metric and JSON in turn, and draws random weights that keep only the priority order of a profile (for example TLP > TAR > LSC > SE and TP). Whether the ranking survives repeating the measurements is a separate question, answered by resampling the seeds with method and weights fixed.
+
+The weighted product needs every metric to be above zero, and a paired ratio needs a denominator above zero in every run. On EPYC the median LSC of SBE is 0 in S3 and S4: in most runs at least half of the recorded latencies equal the median. This is consistent with the clock step of about 10 ns and does not show that there is no spread. There the weighted product has no result, and its mean Kendall correlation covers the other five scenarios; 22 of the 105 LSC comparisons on EPYC have a test but no ratio.
 
 ### Outputs
 
@@ -338,11 +340,13 @@ TAR and LSC divide by the median. If it is 0 ns, below the clock step, they are 
 
 Each run also writes a JSON file with the same metrics. For the mixed scenarios (S6, S7) it adds `by_message_type`: encode, decode and round-trip latency for ticks, orders and each order book depth separately.
 
+The field `lsc` is MAD/median only for the round trip and the network total. The analysis uses the round-trip value (`rt_lsc`); `total_lsc` is recorded but not analyzed. For encode, decode and start delay the single latencies are not kept, and `lsc` holds the coefficient of variation instead.
+
 ### `environment.json`
 
-Hardware/software metadata captured programmatically at experiment start. Includes CPU model, cache hierarchy, OS/kernel versions, Rust compiler version, optimization settings, CPU governor and Turbo Boost state, clock source, the commit the binary was built from, and exact dependency versions parsed from `Cargo.lock`.
+Hardware/software metadata captured programmatically at the start of a run. This file is a copy from one run, the first by file name and not by time; every per-run JSON file has its own. Includes CPU model, cache hierarchy, OS/kernel versions, Rust compiler version, optimization settings, CPU governor and Turbo Boost state, clock source, the commit the binary was built from, and exact dependency versions parsed from `Cargo.lock`.
 
-`timer_resolution_ns` is the smallest non-zero interval between two clock reads in a row, so it includes the cost of a read. `clock_step_ns` is the step in which the clock advances: 1 ns or less on Xeon and Graviton, where it is recorded as 1, but 10 ns on EPYC, so there every latency is a multiple of 10 ns. `empty_interval_*` is what the benchmark records when nothing runs between its two reads. This time is part of every latency, and the round trip contains it twice.
+`timer_resolution_ns` is the smallest non-zero interval between two clock reads in a row, so it includes the cost of a read. `clock_step_ns` is an estimate of the step in which the clock advances, from 10,000 intervals of different lengths: 1 ns or less on Xeon and Graviton, where it is recorded as 1, but about 10 ns on EPYC. Percentiles there are not always multiples of 10 ns, because intervals are rounded to whole nanoseconds and the histograms group values above 2,048 ns. `empty_interval_*` is what the benchmark records when nothing runs between its two reads. This time is part of every latency, and the round trip contains it twice.
 
 ## Measurement Procedure
 
@@ -359,9 +363,9 @@ Every message is encoded into a new buffer, and the result is the buffer that th
 ## Experimental Controls
 
 - **CPU pinning**: all measurements on core 2 via `taskset`
-- **CPU governor**: set to `performance` (frequency scaling disabled)
-- **Turbo Boost**: disabled (constant clock frequency)
-- **Process isolation**: each run is a separate OS process (clean allocator state)
+- **CPU governor**: `performance` on Xeon and EPYC. Graviton offers no control of the frequency; its runs record the governor as `unknown`
+- **Turbo Boost**: disabled on Xeon and EPYC; Graviton has no such switch (`not available`)
+- **Process isolation**: each run is a separate OS process (clean allocator state). In the network experiment this holds for the client; one server process handles all runs without load and another all runs under load
 - **Idle states**: those with a wake-up time above 10 µs disabled (C6 on Xeon, C2 on EPYC). With C6 enabled, a network round trip on a trial Xeon server took 330 µs instead of 56 µs
 - **Network interrupts**: sent without delay (`ethtool -C <interface> adaptive-rx off rx-usecs 0 tx-usecs 0`)
 - **Interrupt isolation**: `irqbalance` disabled, device interrupts moved off the benchmark core and its second hardware thread (except those the kernel does not let move)
@@ -376,13 +380,11 @@ The benchmark uses `bincode-next` 2.0.4, a fork of the original `bincode` crate,
 ## Citation
 
 ```bibtex
-@article{velizhansky2026tailaware,
+@misc{velizhansky2026tailaware,
   author    = {Velizhansky, Pavel},
   title     = {Tail-Aware Evaluation of Serialization Protocols in {Rust}
                for Latency-Sensitive Trading Workloads},
-  journal   = {IEEE Access},
-  year      = {2026},
-  note      = {Preprint: arXiv:XXXX.XXXXX}
+  url       = {https://github.com/velizhansky/rust-trading-serialization-bench}
 }
 ```
 

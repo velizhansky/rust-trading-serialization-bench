@@ -222,10 +222,10 @@ zero, step = env["empty_interval_zero_share"], env["clock_step_ns"]
 if zero == 0:
     print(f"  [OK] Clock: step {step} ns, {empty}")
     if step > 1:
-        print(f"  [INFO] Percentiles are multiples of {step} ns, which matters for the fastest operations")
+        print(f"  [INFO] Percentiles advance in steps of about {step} ns, which matters for the fastest operations")
 else:
     print(f"  [WARN] Clock is coarse: step {step} ns, {empty} and reads 0 in {zero:.0%} of cases."
-          " Percentiles of the fastest operations will be multiples of the step.")
+          " Percentiles of the fastest operations will advance in steps of about this size.")
 PY
 }
 
