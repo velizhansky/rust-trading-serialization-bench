@@ -1,0 +1,211 @@
+profile,variant,scenario,winner,kendall_tau
+tail_sensitive,Weighted sum,tick,rkyv,0.9999999999999999
+tail_sensitive,TOPSIS,tick,rkyv,0.7333333333333333
+tail_sensitive,Weighted product,tick,sbe,0.7333333333333333
+tail_sensitive,Rank sum,tick,rkyv,0.8666666666666666
+tail_sensitive,Without TLP,tick,rkyv,0.7333333333333333
+tail_sensitive,Without TAR,tick,rkyv,0.8666666666666666
+tail_sensitive,Without LSC,tick,sbe,0.7333333333333333
+tail_sensitive,Without SE,tick,rkyv,0.8666666666666666
+tail_sensitive,Without TP,tick,rkyv,0.9999999999999999
+tail_sensitive,Without JSON,tick,rkyv,0.9999999999999999
+balanced,Weighted sum,tick,rkyv,0.9999999999999999
+balanced,TOPSIS,tick,rkyv,0.9999999999999999
+balanced,Weighted product,tick,sbe,0.7333333333333333
+balanced,Rank sum,tick,rkyv,0.8666666666666666
+balanced,Without TLP,tick,rkyv,0.7333333333333333
+balanced,Without TAR,tick,rkyv,0.9999999999999999
+balanced,Without LSC,tick,sbe,0.7333333333333333
+balanced,Without SE,tick,rkyv,0.7333333333333333
+balanced,Without TP,tick,rkyv,0.8666666666666666
+balanced,Without JSON,tick,rkyv,0.9999999999999999
+throughput_oriented,Weighted sum,tick,sbe,0.9999999999999999
+throughput_oriented,TOPSIS,tick,sbe,0.8666666666666666
+throughput_oriented,Weighted product,tick,sbe,0.8666666666666666
+throughput_oriented,Rank sum,tick,sbe,0.7333333333333333
+throughput_oriented,Without TLP,tick,sbe,0.9999999999999999
+throughput_oriented,Without TAR,tick,sbe,0.8666666666666666
+throughput_oriented,Without LSC,tick,sbe,0.8666666666666666
+throughput_oriented,Without SE,tick,sbe,0.8666666666666666
+throughput_oriented,Without TP,tick,rkyv,0.8666666666666666
+throughput_oriented,Without JSON,tick,sbe,0.7999999999999999
+tail_sensitive,Weighted sum,order,rkyv,0.9999999999999999
+tail_sensitive,TOPSIS,order,sbe,0.4666666666666666
+tail_sensitive,Weighted product,order,sbe,0.4666666666666666
+tail_sensitive,Rank sum,order,rkyv,0.6
+tail_sensitive,Without TLP,order,json,-0.2
+tail_sensitive,Without TAR,order,sbe,0.4666666666666666
+tail_sensitive,Without LSC,order,sbe,0.7333333333333333
+tail_sensitive,Without SE,order,flatbuffers,0.4666666666666666
+tail_sensitive,Without TP,order,flatbuffers,0.6
+tail_sensitive,Without JSON,order,sbe,0.6
+balanced,Weighted sum,order,sbe,0.9999999999999999
+balanced,TOPSIS,order,sbe,0.7333333333333333
+balanced,Weighted product,order,sbe,0.7333333333333333
+balanced,Rank sum,order,bincode=rkyv=sbe,0.5520524474738834
+balanced,Without TLP,order,flatbuffers,0.06666666666666665
+balanced,Without TAR,order,sbe,0.6
+balanced,Without LSC,order,sbe,0.8666666666666666
+balanced,Without SE,order,sbe,0.4666666666666666
+balanced,Without TP,order,flatbuffers,-0.06666666666666665
+balanced,Without JSON,order,sbe,0.7999999999999999
+throughput_oriented,Weighted sum,order,sbe,0.9999999999999999
+throughput_oriented,TOPSIS,order,sbe,0.8666666666666666
+throughput_oriented,Weighted product,order,sbe,0.8666666666666666
+throughput_oriented,Rank sum,order,sbe,0.8666666666666666
+throughput_oriented,Without TLP,order,sbe,0.9999999999999999
+throughput_oriented,Without TAR,order,sbe,0.8666666666666666
+throughput_oriented,Without LSC,order,sbe,0.9999999999999999
+throughput_oriented,Without SE,order,sbe,0.8666666666666666
+throughput_oriented,Without TP,order,protobuf,0.06666666666666665
+throughput_oriented,Without JSON,order,sbe,0.9999999999999999
+tail_sensitive,Weighted sum,book_small,sbe,0.9999999999999999
+tail_sensitive,TOPSIS,book_small,sbe,0.7333333333333333
+tail_sensitive,Weighted product,book_small,sbe,0.7333333333333333
+tail_sensitive,Rank sum,book_small,sbe,0.8666666666666666
+tail_sensitive,Without TLP,book_small,sbe,0.3333333333333333
+tail_sensitive,Without TAR,book_small,sbe,0.8666666666666666
+tail_sensitive,Without LSC,book_small,sbe,0.7333333333333333
+tail_sensitive,Without SE,book_small,sbe,0.8666666666666666
+tail_sensitive,Without TP,book_small,sbe,0.7333333333333333
+tail_sensitive,Without JSON,book_small,sbe,0.7999999999999999
+balanced,Weighted sum,book_small,sbe,0.9999999999999999
+balanced,TOPSIS,book_small,sbe,0.8666666666666666
+balanced,Weighted product,book_small,sbe,0.9999999999999999
+balanced,Rank sum,book_small,sbe,0.9660917830792959
+balanced,Without TLP,book_small,sbe,0.8666666666666666
+balanced,Without TAR,book_small,sbe,0.9999999999999999
+balanced,Without LSC,book_small,sbe,0.8666666666666666
+balanced,Without SE,book_small,sbe,0.7333333333333333
+balanced,Without TP,book_small,bincode,0.6
+balanced,Without JSON,book_small,sbe,0.7999999999999999
+throughput_oriented,Weighted sum,book_small,sbe,0.9999999999999999
+throughput_oriented,TOPSIS,book_small,sbe,0.9999999999999999
+throughput_oriented,Weighted product,book_small,sbe,0.9999999999999999
+throughput_oriented,Rank sum,book_small,sbe,0.9999999999999999
+throughput_oriented,Without TLP,book_small,sbe,0.9999999999999999
+throughput_oriented,Without TAR,book_small,sbe,0.9999999999999999
+throughput_oriented,Without LSC,book_small,sbe,0.9999999999999999
+throughput_oriented,Without SE,book_small,sbe,0.7333333333333333
+throughput_oriented,Without TP,book_small,bincode,0.6
+throughput_oriented,Without JSON,book_small,sbe,0.9999999999999999
+tail_sensitive,Weighted sum,book_medium,sbe,0.9999999999999999
+tail_sensitive,TOPSIS,book_medium,sbe,0.4666666666666666
+tail_sensitive,Weighted product,book_medium,sbe,0.4666666666666666
+tail_sensitive,Rank sum,book_medium,sbe,0.8666666666666666
+tail_sensitive,Without TLP,book_medium,sbe,0.7333333333333333
+tail_sensitive,Without TAR,book_medium,sbe,0.6
+tail_sensitive,Without LSC,book_medium,sbe,0.8666666666666666
+tail_sensitive,Without SE,book_medium,sbe,0.9999999999999999
+tail_sensitive,Without TP,book_medium,bincode,0.8666666666666666
+tail_sensitive,Without JSON,book_medium,sbe,0.9999999999999999
+balanced,Weighted sum,book_medium,sbe,0.9999999999999999
+balanced,TOPSIS,book_medium,rkyv,0.4666666666666666
+balanced,Weighted product,book_medium,sbe,0.6
+balanced,Rank sum,book_medium,sbe,0.9999999999999999
+balanced,Without TLP,book_medium,sbe,0.9999999999999999
+balanced,Without TAR,book_medium,rkyv,0.6
+balanced,Without LSC,book_medium,sbe,0.8666666666666666
+balanced,Without SE,book_medium,sbe,0.8666666666666666
+balanced,Without TP,book_medium,bincode,0.7333333333333333
+balanced,Without JSON,book_medium,bincode,0.7999999999999999
+throughput_oriented,Weighted sum,book_medium,rkyv,0.9999999999999999
+throughput_oriented,TOPSIS,book_medium,rkyv,0.8666666666666666
+throughput_oriented,Weighted product,book_medium,rkyv,0.8666666666666666
+throughput_oriented,Rank sum,book_medium,sbe,0.8666666666666666
+throughput_oriented,Without TLP,book_medium,rkyv,0.9999999999999999
+throughput_oriented,Without TAR,book_medium,rkyv,0.9999999999999999
+throughput_oriented,Without LSC,book_medium,rkyv,0.9999999999999999
+throughput_oriented,Without SE,book_medium,rkyv,0.7333333333333333
+throughput_oriented,Without TP,book_medium,bincode,0.4666666666666666
+throughput_oriented,Without JSON,book_medium,rkyv,0.9999999999999999
+tail_sensitive,Weighted sum,book_large,bincode,0.9999999999999999
+tail_sensitive,TOPSIS,book_large,flatbuffers,0.4666666666666666
+tail_sensitive,Weighted product,book_large,rkyv,0.06666666666666665
+tail_sensitive,Rank sum,book_large,bincode,0.8280786712108251
+tail_sensitive,Without TLP,book_large,bincode,0.4666666666666666
+tail_sensitive,Without TAR,book_large,flatbuffers,0.7333333333333333
+tail_sensitive,Without LSC,book_large,bincode,0.8666666666666666
+tail_sensitive,Without SE,book_large,bincode,0.9999999999999999
+tail_sensitive,Without TP,book_large,bincode,0.9999999999999999
+tail_sensitive,Without JSON,book_large,bincode,0.7999999999999999
+balanced,Weighted sum,book_large,bincode,0.9999999999999999
+balanced,TOPSIS,book_large,sbe,0.2
+balanced,Weighted product,book_large,rkyv,0.06666666666666665
+balanced,Rank sum,book_large,bincode,0.8280786712108251
+balanced,Without TLP,book_large,bincode,0.7333333333333333
+balanced,Without TAR,book_large,flatbuffers,0.7333333333333333
+balanced,Without LSC,book_large,bincode,0.6
+balanced,Without SE,book_large,bincode,0.8666666666666666
+balanced,Without TP,book_large,bincode,0.7333333333333333
+balanced,Without JSON,book_large,bincode,0.9999999999999999
+throughput_oriented,Weighted sum,book_large,rkyv,0.9999999999999999
+throughput_oriented,TOPSIS,book_large,rkyv,0.9999999999999999
+throughput_oriented,Weighted product,book_large,rkyv,0.9999999999999999
+throughput_oriented,Rank sum,book_large,rkyv,0.7333333333333333
+throughput_oriented,Without TLP,book_large,rkyv,0.9999999999999999
+throughput_oriented,Without TAR,book_large,rkyv,0.9999999999999999
+throughput_oriented,Without LSC,book_large,rkyv,0.9999999999999999
+throughput_oriented,Without SE,book_large,rkyv,0.9999999999999999
+throughput_oriented,Without TP,book_large,bincode,-0.06666666666666665
+throughput_oriented,Without JSON,book_large,rkyv,0.7999999999999999
+tail_sensitive,Weighted sum,mixed,rkyv,0.9999999999999999
+tail_sensitive,TOPSIS,mixed,rkyv,0.9999999999999999
+tail_sensitive,Weighted product,mixed,rkyv,0.9999999999999999
+tail_sensitive,Rank sum,mixed,rkyv,0.8666666666666666
+tail_sensitive,Without TLP,mixed,rkyv,0.8666666666666666
+tail_sensitive,Without TAR,mixed,sbe,0.8666666666666666
+tail_sensitive,Without LSC,mixed,rkyv,0.9999999999999999
+tail_sensitive,Without SE,mixed,rkyv,0.8666666666666666
+tail_sensitive,Without TP,mixed,rkyv,0.9999999999999999
+tail_sensitive,Without JSON,mixed,rkyv,0.9999999999999999
+balanced,Weighted sum,mixed,rkyv,0.9999999999999999
+balanced,TOPSIS,mixed,rkyv,0.9999999999999999
+balanced,Weighted product,mixed,rkyv,0.9999999999999999
+balanced,Rank sum,mixed,rkyv,0.9999999999999999
+balanced,Without TLP,mixed,rkyv,0.9999999999999999
+balanced,Without TAR,mixed,sbe,0.8666666666666666
+balanced,Without LSC,mixed,rkyv,0.9999999999999999
+balanced,Without SE,mixed,rkyv,0.8666666666666666
+balanced,Without TP,mixed,rkyv,0.9999999999999999
+balanced,Without JSON,mixed,rkyv,0.9999999999999999
+throughput_oriented,Weighted sum,mixed,sbe,0.9999999999999999
+throughput_oriented,TOPSIS,mixed,sbe,0.8666666666666666
+throughput_oriented,Weighted product,mixed,rkyv,0.8666666666666666
+throughput_oriented,Rank sum,mixed,rkyv=sbe,0.8280786712108251
+throughput_oriented,Without TLP,mixed,sbe,0.9999999999999999
+throughput_oriented,Without TAR,mixed,sbe,0.8666666666666666
+throughput_oriented,Without LSC,mixed,sbe,0.8666666666666666
+throughput_oriented,Without SE,mixed,sbe,0.8666666666666666
+throughput_oriented,Without TP,mixed,rkyv,0.8666666666666666
+throughput_oriented,Without JSON,mixed,sbe,0.7999999999999999
+tail_sensitive,Weighted sum,burst,sbe,0.9999999999999999
+tail_sensitive,TOPSIS,burst,sbe,0.9999999999999999
+tail_sensitive,Weighted product,burst,sbe,0.9999999999999999
+tail_sensitive,Rank sum,burst,sbe,0.9999999999999999
+tail_sensitive,Without TLP,burst,sbe,0.8666666666666666
+tail_sensitive,Without TAR,burst,sbe,0.9999999999999999
+tail_sensitive,Without LSC,burst,sbe,0.9999999999999999
+tail_sensitive,Without SE,burst,sbe,0.8666666666666666
+tail_sensitive,Without TP,burst,sbe,0.9999999999999999
+tail_sensitive,Without JSON,burst,sbe,0.9999999999999999
+balanced,Weighted sum,burst,sbe,0.9999999999999999
+balanced,TOPSIS,burst,sbe,0.9999999999999999
+balanced,Weighted product,burst,sbe,0.9999999999999999
+balanced,Rank sum,burst,sbe,0.9999999999999999
+balanced,Without TLP,burst,sbe,0.9999999999999999
+balanced,Without TAR,burst,sbe,0.9999999999999999
+balanced,Without LSC,burst,sbe,0.8666666666666666
+balanced,Without SE,burst,sbe,0.8666666666666666
+balanced,Without TP,burst,rkyv,0.8666666666666666
+balanced,Without JSON,burst,sbe,0.9999999999999999
+throughput_oriented,Weighted sum,burst,sbe,0.9999999999999999
+throughput_oriented,TOPSIS,burst,sbe,0.8666666666666666
+throughput_oriented,Weighted product,burst,sbe,0.8666666666666666
+throughput_oriented,Rank sum,burst,sbe,0.7333333333333333
+throughput_oriented,Without TLP,burst,sbe,0.9999999999999999
+throughput_oriented,Without TAR,burst,sbe,0.8666666666666666
+throughput_oriented,Without LSC,burst,sbe,0.8666666666666666
+throughput_oriented,Without SE,burst,sbe,0.9999999999999999
+throughput_oriented,Without TP,burst,rkyv,0.8666666666666666
+throughput_oriented,Without JSON,burst,sbe,0.7999999999999999

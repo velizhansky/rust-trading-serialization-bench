@@ -1,0 +1,53 @@
+\begin{table*}[htbp]
+\centering
+\caption{Composite Scores by Usage Profile}
+\label{tab:composite_scores}
+\begin{tabular}{lrrrrrrrr}
+\hline
+\multicolumn{9}{l}{\textbf{Tail-Sensitive} ($w_{\mathrm{TLP}}=0.35$, $w_{\mathrm{TAR}}=0.25$, $w_{\mathrm{LSC}}=0.20$, $w_{\mathrm{SE}}=0.10$, $w_{\mathrm{TP}}=0.10$)} \\
+\hline
+Protocol & S1 & S2 & S3 & S4 & S5 & S6 & S7 & Mean Rank \\
+\hline
+  JSON & 0.599 & 0.550 & 0.562 & 0.552 & 0.649 & 0.709 & 0.730 & 5.1 \\
+  Bincode & 0.524 & 0.605 & 0.619 & 0.395 & 0.233 & 0.548 & 0.421 & 4.0 \\
+  rkyv & 0.220 & 0.258 & 0.172 & 0.218 & 0.475 & 0.063 & 0.059 & 2.1 \\
+  Protobuf & 0.596 & 0.640 & 0.564 & 0.560 & 0.353 & 0.655 & 0.609 & 5.0 \\
+  FlatBuffers & 0.634 & 0.511 & 0.428 & 0.379 & 0.137 & 0.249 & 0.248 & 3.1 \\
+  SBE & 0.019 & 0.229 & 0.046 & 0.308 & 0.256 & 0.099 & 0.047 & 1.6 \\
+\hline
+\end{tabular}
+\vspace{0.5em}
+
+\begin{tabular}{lrrrrrrrr}
+\hline
+\multicolumn{9}{l}{\textbf{Balanced} ($w_{\mathrm{TLP}}=0.20$, $w_{\mathrm{TAR}}=0.20$, $w_{\mathrm{LSC}}=0.20$, $w_{\mathrm{SE}}=0.20$, $w_{\mathrm{TP}}=0.20$)} \\
+\hline
+Protocol & S1 & S2 & S3 & S4 & S5 & S6 & S7 & Mean Rank \\
+\hline
+  JSON & 0.646 & 0.600 & 0.612 & 0.602 & 0.699 & 0.733 & 0.748 & 5.6 \\
+  Bincode & 0.521 & 0.592 & 0.619 & 0.434 & 0.298 & 0.554 & 0.465 & 3.7 \\
+  rkyv & 0.192 & 0.297 & 0.193 & 0.231 & 0.450 & 0.091 & 0.086 & 2.1 \\
+  Protobuf & 0.598 & 0.628 & 0.562 & 0.581 & 0.391 & 0.619 & 0.587 & 4.7 \\
+  FlatBuffers & 0.651 & 0.540 & 0.487 & 0.449 & 0.224 & 0.364 & 0.360 & 3.3 \\
+  SBE & 0.035 & 0.220 & 0.073 & 0.310 & 0.321 & 0.096 & 0.057 & 1.6 \\
+\hline
+\end{tabular}
+\vspace{0.5em}
+
+\begin{tabular}{lrrrrrrrr}
+\hline
+\multicolumn{9}{l}{\textbf{Throughput-Oriented} ($w_{\mathrm{TLP}}=0.10$, $w_{\mathrm{TAR}}=0.10$, $w_{\mathrm{LSC}}=0.10$, $w_{\mathrm{SE}}=0.20$, $w_{\mathrm{TP}}=0.50$)} \\
+\hline
+Protocol & S1 & S2 & S3 & S4 & S5 & S6 & S7 & Mean Rank \\
+\hline
+  JSON & 0.823 & 0.800 & 0.806 & 0.801 & 0.850 & 0.866 & 0.874 & 6.0 \\
+  Bincode & 0.601 & 0.623 & 0.651 & 0.574 & 0.523 & 0.619 & 0.573 & 3.6 \\
+  rkyv & 0.112 & 0.348 & 0.206 & 0.144 & 0.250 & 0.136 & 0.128 & 1.7 \\
+  Protobuf & 0.629 & 0.642 & 0.662 & 0.685 & 0.592 & 0.666 & 0.648 & 4.7 \\
+  FlatBuffers & 0.750 & 0.696 & 0.627 & 0.571 & 0.425 & 0.585 & 0.584 & 3.7 \\
+  SBE & 0.033 & 0.125 & 0.063 & 0.284 & 0.411 & 0.063 & 0.044 & 1.3 \\
+\hline
+\end{tabular}
+\vspace{0.5em}
+
+\end{table*}

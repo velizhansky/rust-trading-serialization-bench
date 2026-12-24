@@ -1,0 +1,46 @@
+\begin{table*}[htbp]
+\centering
+\caption{Best Protocol under Other Ranking Methods, without One Metric, and without JSON ($\tau$: Mean Kendall Correlation with the Weighted-Sum Order)}
+\label{tab:ranking_variants}
+\begin{tabular}{llllllllr}
+\hline
+Variant & S1 & S2 & S3 & S4 & S5 & S6 & S7 & $\tau$ \\
+\hline
+\multicolumn{9}{l}{\textbf{Tail-Sensitive}} \\
+  Weighted sum & SBE & SBE & SBE & rkyv & FlatBuffers & rkyv & SBE & 1.00 \\
+  TOPSIS & SBE & SBE & SBE & SBE & SBE & rkyv & SBE & 0.73 \\
+  Weighted product & SBE & SBE & SBE & SBE & rkyv & rkyv & SBE & 0.70 \\
+  Rank sum & SBE & SBE & SBE & rkyv & Bincode = FlatBuffers & rkyv & rkyv & 0.90 \\
+  Without TLP & SBE & JSON & SBE & JSON & FlatBuffers & rkyv & SBE & 0.64 \\
+  Without TAR & SBE & SBE & SBE & SBE & FlatBuffers & SBE & SBE & 0.73 \\
+  Without LSC & SBE & SBE & SBE & rkyv & FlatBuffers & rkyv & SBE & 0.73 \\
+  Without SE & SBE & SBE & SBE & rkyv & FlatBuffers & rkyv & SBE & 0.90 \\
+  Without TP & SBE & rkyv & SBE & rkyv & FlatBuffers & rkyv & rkyv & 0.94 \\
+  Without JSON & SBE & SBE & SBE & rkyv & FlatBuffers & rkyv & SBE & 0.91 \\
+\hline
+\multicolumn{9}{l}{\textbf{Balanced}} \\
+  Weighted sum & SBE & SBE & SBE & rkyv & FlatBuffers & rkyv & SBE & 1.00 \\
+  TOPSIS & SBE & SBE & SBE & SBE & rkyv & rkyv & SBE & 0.71 \\
+  Weighted product & SBE & SBE & SBE & SBE & rkyv & rkyv & SBE & 0.71 \\
+  Rank sum & SBE & SBE & SBE & rkyv & Bincode & rkyv & rkyv & 0.83 \\
+  Without TLP & SBE & SBE & SBE & rkyv & FlatBuffers & SBE & SBE & 0.79 \\
+  Without TAR & rkyv & SBE & SBE & SBE & FlatBuffers & SBE & SBE & 0.71 \\
+  Without LSC & SBE & SBE & SBE & rkyv & SBE & rkyv & SBE & 0.77 \\
+  Without SE & SBE & SBE & SBE & rkyv & FlatBuffers & rkyv & SBE & 0.73 \\
+  Without TP & SBE & rkyv & SBE & rkyv & FlatBuffers & rkyv & rkyv & 0.90 \\
+  Without JSON & SBE & SBE & SBE & rkyv & Bincode & rkyv & SBE & 0.86 \\
+\hline
+\multicolumn{9}{l}{\textbf{Throughput-Oriented}} \\
+  Weighted sum & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 1.00 \\
+  TOPSIS & rkyv & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.87 \\
+  Weighted product & SBE & SBE & SBE & rkyv & rkyv & rkyv & SBE & 0.92 \\
+  Rank sum & SBE & SBE & SBE & rkyv & rkyv & rkyv = SBE & SBE & 0.84 \\
+  Without TLP & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.96 \\
+  Without TAR & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.92 \\
+  Without LSC & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.92 \\
+  Without SE & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.81 \\
+  Without TP & SBE & SBE & SBE & Bincode & Bincode & rkyv & rkyv & 0.70 \\
+  Without JSON & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.77 \\
+\hline
+\end{tabular}
+\end{table*}

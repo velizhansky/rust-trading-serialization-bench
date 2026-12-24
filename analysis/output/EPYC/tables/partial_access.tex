@@ -1,0 +1,31 @@
+\begin{table*}[htbp]
+\centering
+\caption{Mean Decode Time ($\mu$s): Every Field versus the First Ask Price ($^*$: Holm-Adjusted $p < 0.05$)}
+\label{tab:partial_access}
+\begin{tabular}{llrrr}
+\hline
+Scenario & Protocol & Every field & One price & Ratio [95\% CI] \\
+\hline
+  S3: OB-5 & JSON & 1.38 & 1.37 & 0.998 [0.987, 1.019] \\
+  S3: OB-5 & Bincode & 0.218 & 0.224 & 1.033 [1.023, 1.040]$^*$ \\
+  S3: OB-5 & rkyv & 0.040 & 0.037 & 0.925 [0.919, 0.926]$^*$ \\
+  S3: OB-5 & Protobuf & 0.492 & 0.492 & 1.002 [0.985, 1.005] \\
+  S3: OB-5 & FlatBuffers & 0.164 & 0.154 & 0.938 [0.934, 0.941]$^*$ \\
+  S3: OB-5 & SBE & 0.041 & 0.043 & 1.057 [1.051, 1.068]$^*$ \\
+\hline
+  S4: OB-20 & JSON & 4.05 & 4.05 & 1.000 [0.998, 1.004] \\
+  S4: OB-20 & Bincode & 0.506 & 0.514 & 1.016 [1.007, 1.023]$^*$ \\
+  S4: OB-20 & rkyv & 0.052 & 0.037 & 0.710 [0.708, 0.712]$^*$ \\
+  S4: OB-20 & Protobuf & 1.38 & 1.36 & 0.984 [0.979, 0.996]$^*$ \\
+  S4: OB-20 & FlatBuffers & 0.186 & 0.156 & 0.837 [0.828, 0.850]$^*$ \\
+  S4: OB-20 & SBE & 0.056 & 0.043 & 0.756 [0.754, 0.763]$^*$ \\
+\hline
+  S5: OB-100 & JSON & 15.2 & 15.2 & 1.003 [1.000, 1.006] \\
+  S5: OB-100 & Bincode & 2.01 & 2.02 & 1.009 [0.997, 1.023] \\
+  S5: OB-100 & rkyv & 0.135 & 0.037 & 0.275 [0.275, 0.276]$^*$ \\
+  S5: OB-100 & Protobuf & 4.90 & 4.92 & 0.994 [0.985, 1.014] \\
+  S5: OB-100 & FlatBuffers & 0.281 & 0.160 & 0.568 [0.562, 0.585]$^*$ \\
+  S5: OB-100 & SBE & 0.131 & 0.043 & 0.326 [0.325, 0.327]$^*$ \\
+\hline
+\end{tabular}
+\end{table*}

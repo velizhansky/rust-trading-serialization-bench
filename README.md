@@ -37,7 +37,19 @@ The benchmark evaluates six serialization protocols across seven trading-domain 
 
 Full factorial: **6 protocols × 7 scenarios × 30 seeds = 1,260 independent runs**. Each run is a separate OS process to ensure clean allocator state. Seeds 42–71 via ChaCha12 PRNG (`StdRng`) produce deterministic, reproducible message sequences.
 
-> **Note:** the data in `results/` and `analysis/output/` comes from the March 2026 experiment, which predates SBE: 5 protocols, 1,050 runs.
+The design is repeated on three servers. Three more experiments measure [partial access](#partial-access), [cache and memory load](#cache-and-memory-load), and requests over a [network](#network); they do not enter the ranking.
+
+### Servers
+
+AWS bare metal, December 2026: Ubuntu 24.04.5, Linux 7.0.0, Rust 1.94.0, benchmark code from commit `ae03f4f`.
+
+| Name | Data | Instance | Processor | Cores | L3 cache | Clock step |
+|------|------|----------|-----------|-------|----------|------------|
+| Xeon | `results/xeon/` | `c7i.metal-24xl`, two for the network | Intel Xeon Platinum 8488C | 48 | 105 MB | 1 ns |
+| EPYC | `results/amd/` | `c7a.metal-48xl` | AMD EPYC 9R14, two sockets | 2 × 96 | 32 MB per 8 cores | 10 ns |
+| Graviton | `results/arm/` | `c7g.metal` | AWS Graviton3 (Neoverse V1) | 64 | 32 MB | 1 ns |
+
+The files directly in `results/` are the March 2026 experiment on an Intel Core i7-8700: 5 protocols without SBE, 1,050 runs, an older version of the code. They are kept for reference and are not used in `analysis/output/`. `results/xeon/march_code/` is that version of the code (commit `5b17863`) on the new Xeon, which separates the effect of the code changes from that of the hardware.
 
 ## Repository Structure
 
@@ -84,12 +96,21 @@ Full factorial: **6 protocols × 7 scenarios × 30 seeds = 1,260 independent run
 ├── analysis/
 │   ├── analyze.py             # BCa bootstrap CI, composite scores, sensitivity
 │   ├── lib/                   # Bootstrap, scoring, sensitivity, LaTeX tables
-│   ├── output/                # Generated plots (.png) and tables (.tex)
+│   ├── output/                # Generated plots and tables, a directory per server
 │   └── requirements.txt
 ├── results/
-│   ├── all_runs.csv           # Raw metrics, one row per run
-│   ├── environment.json       # Captured hardware/software/config metadata
-│   └── raw_runs.zip           # Per-run CSV and JSON files
+│   ├── xeon/, amd/, arm/      # One directory per server
+│   │   ├── full/              # Main experiment, 1,260 runs
+│   │   │   ├── all_runs.csv      # Raw metrics, one row per run
+│   │   │   ├── environment.json  # Captured hardware/software/config metadata
+│   │   │   ├── run_order.txt     # Randomized order of the runs
+│   │   │   └── raw_runs.zip      # Per-run CSV and JSON files
+│   │   ├── partial/           # Partial access, 1,080 runs
+│   │   ├── load/              # Cache and memory load, 1,080 runs
+│   │   ├── net/, net_load/    # Network, 1,260 and 210 runs (Xeon only)
+│   │   ├── march_code/        # March 2026 code, 1,050 runs (Xeon only)
+│   │   └── system.txt, setup.log  # Processor, kernel and memory details, setup output
+│   └── all_runs.csv, ...      # March 2026 experiment
 ├── build.rs                   # FlatBuffers/Protobuf codegen + build-time env capture
 ├── Cargo.toml
 └── Cargo.lock                 # Pinned dependency versions for reproducibility
@@ -169,7 +190,7 @@ sudo bash scripts/setup_environment.sh
 bash scripts/run_experiment.sh
 ```
 
-The March 2026 experiment (1,050 runs) took about 20 minutes on an Intel Core i7-8700.
+On the servers above this took 18 to 20 minutes, partial access 13 to 14, cache and memory load 23 to 27, and the network about 94 minutes without load plus 16 with it.
 
 The orchestrator:
 - Runs each (protocol, scenario, seed) combination as a separate process via `taskset -c 2`
@@ -240,31 +261,24 @@ bash scripts/run_experiment.sh \
 
 ## Analysis Pipeline
 
+For one machine:
+
+```bash
+python analysis/analyze.py --input <results>/all_runs.csv --output <directory>
+```
+
+For several machines, give each file a name. Every machine gets its own subdirectory, followed by a comparison between them. The other experiments have their own options and use the same names. This command produced `analysis/output/`:
+
 ```bash
 python analysis/analyze.py \
-  --input results/all_runs.csv \
+  --input Xeon=results/xeon/full/all_runs.csv EPYC=results/amd/full/all_runs.csv Graviton=results/arm/full/all_runs.csv \
+  --partial Xeon=results/xeon/partial/all_runs.csv EPYC=results/amd/partial/all_runs.csv Graviton=results/arm/partial/all_runs.csv \
+  --load Xeon=results/xeon/load/all_runs.csv EPYC=results/amd/load/all_runs.csv Graviton=results/arm/load/all_runs.csv \
+  --network Xeon=results/xeon/net/all_runs.csv Xeon=results/xeon/net_load/all_runs.csv \
   --output analysis/output/
 ```
 
-For several machines, give each file a name. Every machine gets its own subdirectory, followed by a comparison between them:
-
-```bash
-python analysis/analyze.py \
-  --input Xeon=results/xeon/all_runs.csv EPYC=results/epyc/all_runs.csv \
-  --output analysis/output/
-```
-
-The input must come from the main experiment; files with partial access or memory load runs are rejected. The other experiments have their own options and use the same machine names:
-
-```bash
-python analysis/analyze.py \
-  --input Xeon=results/xeon/all_runs.csv \
-  --partial Xeon=results/xeon_partial/all_runs.csv \
-  --load Xeon=results/xeon_load/all_runs.csv \
-  --network Xeon=results/xeon_net/all_runs.csv Xeon=results/xeon_net_load/all_runs.csv
-```
-
-They do not enter the composite score. Partial access and memory load are compared, seed by seed, with the baseline runs in the same file; network runs are compared with the control and, in `network_pairs.csv`, with each other. The difference from the control is not the time of the codec: formats other than SBE also send a different number of bytes. The separately measured `encode_*` and `decode_*` show the codec alone. The breakdown of S6 and S7 by message type is read from the per-run JSON files next to the input.
+The input must come from the main experiment; files with partial access or memory load runs are rejected. The other experiments do not enter the composite score. Partial access and memory load are compared, seed by seed, with the baseline runs in the same file; network runs are compared with the control and, in `network_pairs.csv`, with each other. The difference from the control is not the time of the codec: formats other than SBE also send a different number of bytes. The separately measured `encode_*` and `decode_*` show the codec alone. The breakdown of S6 and S7 by message type is read from the per-run JSON files next to the input or in its `raw_runs.zip`.
 
 The pipeline:
 1. Loads and validates `all_runs.csv` (30 runs per protocol and scenario)
@@ -286,18 +300,21 @@ The composite score is a weighted sum, and its weights are a choice. The analysi
 
 ### Outputs
 
-- `analysis/output/aggregated_metrics.csv` — per-protocol, per-scenario aggregated metrics with 95% CI
-- `analysis/output/plots/*.png` (and `.pdf` for the paper) — 11 figures, plus one for each other experiment. They are drawn at printed size with 8 pt text: include them without scaling
-- `analysis/output/tables/*.tex` — 19 LaTeX tables, plus one for each other experiment
-- `analysis/output/ranking_variants.csv`, `weight_robustness.csv` — best protocol under other methods, inputs and weights; ties are shared
-- `analysis/output/seed_robustness.csv` — how often the best protocol stays the same when the 30 runs are resampled
-- `analysis/output/significance.csv` — every protocol pair, scenario and metric: medians, ratio, effect size, p-values
-- `analysis/output/message_types.csv`, `partial_access.csv`, `memory_load.csv`, `network.csv`, `network_pairs.csv` — other experiments. TAR is left out where the median is below the timer step, and network p99.9 where fewer than 10 messages of a run lie above it (1,000 messages/s)
-- `analysis/output/machine_agreement.csv`, `machine_ranks.tex` — comparison between machines (several inputs only)
+In `analysis/output/<machine>/`, or directly in the output directory for a single unnamed input:
+
+- `aggregated_metrics.csv` — per-protocol, per-scenario aggregated metrics with 95% CI
+- `plots/*.png` (and `.pdf` for the paper) — 11 figures, plus one for each other experiment. They are drawn at printed size with 8 pt text: include them without scaling
+- `tables/*.tex` — 19 LaTeX tables, plus one for each other experiment
+- `ranking_variants.csv`, `weight_robustness.csv` — best protocol under other methods, inputs and weights; ties are shared
+- `seed_robustness.csv` — how often the best protocol stays the same when the 30 runs are resampled
+- `significance.csv` — every protocol pair, scenario and metric: medians, ratio, effect size, p-values
+- `message_types.csv`, `partial_access.csv`, `memory_load.csv`, `network.csv`, `network_pairs.csv` — other experiments. TAR is left out where the median is below the timer step, and network p99.9 where fewer than 10 messages of a run lie above it (1,000 messages/s)
+
+In `analysis/output/` itself, for several machines: `machine_agreement.csv` and `machine_ranks.tex`, the comparison between them.
 
 ## Data Format
 
-### `results/all_runs.csv`
+### `all_runs.csv`
 
 Each row represents one benchmark run:
 
@@ -321,7 +338,7 @@ TAR and LSC divide by the median. If it is 0 ns, below the clock step, they are 
 
 Each run also writes a JSON file with the same metrics. For the mixed scenarios (S6, S7) it adds `by_message_type`: encode, decode and round-trip latency for ticks, orders and each order book depth separately.
 
-### `results/environment.json`
+### `environment.json`
 
 Hardware/software metadata captured programmatically at experiment start. Includes CPU model, cache hierarchy, OS/kernel versions, Rust compiler version, optimization settings, CPU governor and Turbo Boost state, clock source, the commit the binary was built from, and exact dependency versions parsed from `Cargo.lock`.
 

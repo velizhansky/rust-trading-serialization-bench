@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\caption{Monte Carlo Robustness: Win Fraction (\%) over 10{,}000 Dirichlet Samples}
+\label{tab:monte_carlo}
+\begin{tabular}{lrrrrrrrr}
+\hline
+Protocol & S1 & S2 & S3 & S4 & S5 & S6 & S7 & Overall \\
+\hline
+  JSON & 4.6 & 0.0 & 0.0 & 0.1 & 0.0 & 0.6 & 0.0 & 0.8 \\
+  Bincode & 1.0 & 0.1 & 0.7 & 19.7 & 48.4 & 0.9 & 1.8 & 10.4 \\
+  rkyv & 0.8 & 7.3 & 0.0 & 0.7 & 2.1 & 9.2 & 1.2 & 3.1 \\
+  Protobuf & 41.1 & 16.4 & 27.2 & 6.0 & 0.4 & 17.5 & 20.7 & 18.5 \\
+  FlatBuffers & 0.0 & 21.4 & 0.0 & 0.0 & 0.0 & 10.8 & 18.4 & 7.2 \\
+  SBE & 52.5 & 54.9 & 72.0 & 73.5 & 49.1 & 61.0 & 57.9 & 60.1 \\
+\hline
+\end{tabular}
+\end{table}

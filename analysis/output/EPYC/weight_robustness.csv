@@ -1,0 +1,469 @@
+profile,method,scenario,protocol,win_fraction
+tail_sensitive,Weighted sum,tick,json,0.0
+tail_sensitive,Weighted sum,tick,bincode,0.0
+tail_sensitive,Weighted sum,tick,rkyv,0.0117
+tail_sensitive,Weighted sum,tick,protobuf,0.4612
+tail_sensitive,Weighted sum,tick,flatbuffers,0.0
+tail_sensitive,Weighted sum,tick,sbe,0.5271
+tail_sensitive,TOPSIS,tick,json,0.0
+tail_sensitive,TOPSIS,tick,bincode,0.0
+tail_sensitive,TOPSIS,tick,rkyv,0.1171
+tail_sensitive,TOPSIS,tick,protobuf,0.4034
+tail_sensitive,TOPSIS,tick,flatbuffers,0.0
+tail_sensitive,TOPSIS,tick,sbe,0.4795
+tail_sensitive,Weighted product,tick,json,0.0
+tail_sensitive,Weighted product,tick,bincode,0.0
+tail_sensitive,Weighted product,tick,rkyv,0.1591
+tail_sensitive,Weighted product,tick,protobuf,0.0038
+tail_sensitive,Weighted product,tick,flatbuffers,0.0
+tail_sensitive,Weighted product,tick,sbe,0.8371
+tail_sensitive,Rank sum,tick,json,0.0
+tail_sensitive,Rank sum,tick,bincode,0.0
+tail_sensitive,Rank sum,tick,rkyv,0.1124
+tail_sensitive,Rank sum,tick,protobuf,0.6838
+tail_sensitive,Rank sum,tick,flatbuffers,0.0
+tail_sensitive,Rank sum,tick,sbe,0.2038
+tail_sensitive,Weighted sum,order,json,0.0
+tail_sensitive,Weighted sum,order,bincode,0.0
+tail_sensitive,Weighted sum,order,rkyv,0.0002
+tail_sensitive,Weighted sum,order,protobuf,0.1335
+tail_sensitive,Weighted sum,order,flatbuffers,0.0315
+tail_sensitive,Weighted sum,order,sbe,0.8348
+tail_sensitive,TOPSIS,order,json,0.0
+tail_sensitive,TOPSIS,order,bincode,0.0
+tail_sensitive,TOPSIS,order,rkyv,0.7262
+tail_sensitive,TOPSIS,order,protobuf,0.0
+tail_sensitive,TOPSIS,order,flatbuffers,0.0
+tail_sensitive,TOPSIS,order,sbe,0.2738
+tail_sensitive,Weighted product,order,json,0.0
+tail_sensitive,Weighted product,order,bincode,0.0
+tail_sensitive,Weighted product,order,rkyv,0.0
+tail_sensitive,Weighted product,order,protobuf,0.0
+tail_sensitive,Weighted product,order,flatbuffers,0.0
+tail_sensitive,Weighted product,order,sbe,1.0
+tail_sensitive,Rank sum,order,json,0.0
+tail_sensitive,Rank sum,order,bincode,0.0
+tail_sensitive,Rank sum,order,rkyv,0.0
+tail_sensitive,Rank sum,order,protobuf,0.0022
+tail_sensitive,Rank sum,order,flatbuffers,0.168
+tail_sensitive,Rank sum,order,sbe,0.8298
+tail_sensitive,Weighted sum,book_small,json,0.0
+tail_sensitive,Weighted sum,book_small,bincode,0.0
+tail_sensitive,Weighted sum,book_small,rkyv,0.0
+tail_sensitive,Weighted sum,book_small,protobuf,0.2201
+tail_sensitive,Weighted sum,book_small,flatbuffers,0.0
+tail_sensitive,Weighted sum,book_small,sbe,0.7799
+tail_sensitive,TOPSIS,book_small,json,0.0
+tail_sensitive,TOPSIS,book_small,bincode,0.0
+tail_sensitive,TOPSIS,book_small,rkyv,0.0
+tail_sensitive,TOPSIS,book_small,protobuf,0.0
+tail_sensitive,TOPSIS,book_small,flatbuffers,0.0
+tail_sensitive,TOPSIS,book_small,sbe,1.0
+tail_sensitive,Rank sum,book_small,json,0.0
+tail_sensitive,Rank sum,book_small,bincode,0.0
+tail_sensitive,Rank sum,book_small,rkyv,0.0
+tail_sensitive,Rank sum,book_small,protobuf,0.0
+tail_sensitive,Rank sum,book_small,flatbuffers,0.0
+tail_sensitive,Rank sum,book_small,sbe,1.0
+tail_sensitive,Weighted sum,book_medium,json,0.0
+tail_sensitive,Weighted sum,book_medium,bincode,0.1711
+tail_sensitive,Weighted sum,book_medium,rkyv,0.0
+tail_sensitive,Weighted sum,book_medium,protobuf,0.0
+tail_sensitive,Weighted sum,book_medium,flatbuffers,0.0
+tail_sensitive,Weighted sum,book_medium,sbe,0.8289
+tail_sensitive,TOPSIS,book_medium,json,0.0
+tail_sensitive,TOPSIS,book_medium,bincode,0.0
+tail_sensitive,TOPSIS,book_medium,rkyv,0.0
+tail_sensitive,TOPSIS,book_medium,protobuf,0.0
+tail_sensitive,TOPSIS,book_medium,flatbuffers,0.0
+tail_sensitive,TOPSIS,book_medium,sbe,1.0
+tail_sensitive,Rank sum,book_medium,json,0.0
+tail_sensitive,Rank sum,book_medium,bincode,0.0
+tail_sensitive,Rank sum,book_medium,rkyv,0.0
+tail_sensitive,Rank sum,book_medium,protobuf,0.0
+tail_sensitive,Rank sum,book_medium,flatbuffers,0.0
+tail_sensitive,Rank sum,book_medium,sbe,1.0
+tail_sensitive,Weighted sum,book_large,json,0.0
+tail_sensitive,Weighted sum,book_large,bincode,0.7316
+tail_sensitive,Weighted sum,book_large,rkyv,0.0
+tail_sensitive,Weighted sum,book_large,protobuf,0.0
+tail_sensitive,Weighted sum,book_large,flatbuffers,0.0
+tail_sensitive,Weighted sum,book_large,sbe,0.2684
+tail_sensitive,TOPSIS,book_large,json,0.0
+tail_sensitive,TOPSIS,book_large,bincode,0.0048
+tail_sensitive,TOPSIS,book_large,rkyv,0.0
+tail_sensitive,TOPSIS,book_large,protobuf,0.0
+tail_sensitive,TOPSIS,book_large,flatbuffers,0.0
+tail_sensitive,TOPSIS,book_large,sbe,0.9952
+tail_sensitive,Weighted product,book_large,json,0.0
+tail_sensitive,Weighted product,book_large,bincode,0.0
+tail_sensitive,Weighted product,book_large,rkyv,0.0
+tail_sensitive,Weighted product,book_large,protobuf,0.0
+tail_sensitive,Weighted product,book_large,flatbuffers,0.0
+tail_sensitive,Weighted product,book_large,sbe,1.0
+tail_sensitive,Rank sum,book_large,json,0.0
+tail_sensitive,Rank sum,book_large,bincode,0.509
+tail_sensitive,Rank sum,book_large,rkyv,0.0
+tail_sensitive,Rank sum,book_large,protobuf,0.0
+tail_sensitive,Rank sum,book_large,flatbuffers,0.0
+tail_sensitive,Rank sum,book_large,sbe,0.491
+tail_sensitive,Weighted sum,mixed,json,0.0
+tail_sensitive,Weighted sum,mixed,bincode,0.0
+tail_sensitive,Weighted sum,mixed,rkyv,0.2261
+tail_sensitive,Weighted sum,mixed,protobuf,0.0
+tail_sensitive,Weighted sum,mixed,flatbuffers,0.3817
+tail_sensitive,Weighted sum,mixed,sbe,0.3922
+tail_sensitive,TOPSIS,mixed,json,0.0
+tail_sensitive,TOPSIS,mixed,bincode,0.0
+tail_sensitive,TOPSIS,mixed,rkyv,0.5467
+tail_sensitive,TOPSIS,mixed,protobuf,0.0
+tail_sensitive,TOPSIS,mixed,flatbuffers,0.3318
+tail_sensitive,TOPSIS,mixed,sbe,0.1215
+tail_sensitive,Weighted product,mixed,json,0.0
+tail_sensitive,Weighted product,mixed,bincode,0.0
+tail_sensitive,Weighted product,mixed,rkyv,0.996
+tail_sensitive,Weighted product,mixed,protobuf,0.0
+tail_sensitive,Weighted product,mixed,flatbuffers,0.004
+tail_sensitive,Weighted product,mixed,sbe,0.0
+tail_sensitive,Rank sum,mixed,json,0.0
+tail_sensitive,Rank sum,mixed,bincode,0.0
+tail_sensitive,Rank sum,mixed,rkyv,0.999
+tail_sensitive,Rank sum,mixed,protobuf,0.0
+tail_sensitive,Rank sum,mixed,flatbuffers,0.001
+tail_sensitive,Rank sum,mixed,sbe,0.0
+tail_sensitive,Weighted sum,burst,json,0.0
+tail_sensitive,Weighted sum,burst,bincode,0.0
+tail_sensitive,Weighted sum,burst,rkyv,0.0189
+tail_sensitive,Weighted sum,burst,protobuf,0.0
+tail_sensitive,Weighted sum,burst,flatbuffers,0.6046
+tail_sensitive,Weighted sum,burst,sbe,0.3765
+tail_sensitive,TOPSIS,burst,json,0.0
+tail_sensitive,TOPSIS,burst,bincode,0.0
+tail_sensitive,TOPSIS,burst,rkyv,0.328
+tail_sensitive,TOPSIS,burst,protobuf,0.0
+tail_sensitive,TOPSIS,burst,flatbuffers,0.3781
+tail_sensitive,TOPSIS,burst,sbe,0.2939
+tail_sensitive,Weighted product,burst,json,0.0
+tail_sensitive,Weighted product,burst,bincode,0.0
+tail_sensitive,Weighted product,burst,rkyv,0.7972
+tail_sensitive,Weighted product,burst,protobuf,0.0
+tail_sensitive,Weighted product,burst,flatbuffers,0.0042
+tail_sensitive,Weighted product,burst,sbe,0.1986
+tail_sensitive,Rank sum,burst,json,0.0
+tail_sensitive,Rank sum,burst,bincode,0.0
+tail_sensitive,Rank sum,burst,rkyv,0.999
+tail_sensitive,Rank sum,burst,protobuf,0.0
+tail_sensitive,Rank sum,burst,flatbuffers,0.001
+tail_sensitive,Rank sum,burst,sbe,0.0
+balanced,Weighted sum,tick,json,0.0515
+balanced,Weighted sum,tick,bincode,0.0089
+balanced,Weighted sum,tick,rkyv,0.0076
+balanced,Weighted sum,tick,protobuf,0.4086
+balanced,Weighted sum,tick,flatbuffers,0.0
+balanced,Weighted sum,tick,sbe,0.5234
+balanced,TOPSIS,tick,json,0.0855
+balanced,TOPSIS,tick,bincode,0.1612
+balanced,TOPSIS,tick,rkyv,0.1032
+balanced,TOPSIS,tick,protobuf,0.1759
+balanced,TOPSIS,tick,flatbuffers,0.0
+balanced,TOPSIS,tick,sbe,0.4742
+balanced,Weighted product,tick,json,0.1078
+balanced,Weighted product,tick,bincode,0.0447
+balanced,Weighted product,tick,rkyv,0.0844
+balanced,Weighted product,tick,protobuf,0.1084
+balanced,Weighted product,tick,flatbuffers,0.0
+balanced,Weighted product,tick,sbe,0.6547
+balanced,Rank sum,tick,json,0.07
+balanced,Rank sum,tick,bincode,0.1309
+balanced,Rank sum,tick,rkyv,0.054
+balanced,Rank sum,tick,protobuf,0.4872
+balanced,Rank sum,tick,flatbuffers,0.0
+balanced,Rank sum,tick,sbe,0.2579
+balanced,Weighted sum,order,json,0.0
+balanced,Weighted sum,order,bincode,0.001
+balanced,Weighted sum,order,rkyv,0.0682
+balanced,Weighted sum,order,protobuf,0.1651
+balanced,Weighted sum,order,flatbuffers,0.2183
+balanced,Weighted sum,order,sbe,0.5474
+balanced,TOPSIS,order,json,0.0
+balanced,TOPSIS,order,bincode,0.0131
+balanced,TOPSIS,order,rkyv,0.2298
+balanced,TOPSIS,order,protobuf,0.0896
+balanced,TOPSIS,order,flatbuffers,0.0912
+balanced,TOPSIS,order,sbe,0.5763
+balanced,Weighted product,order,json,0.0
+balanced,Weighted product,order,bincode,0.0171
+balanced,Weighted product,order,rkyv,0.0758
+balanced,Weighted product,order,protobuf,0.0579
+balanced,Weighted product,order,flatbuffers,0.065
+balanced,Weighted product,order,sbe,0.7842
+balanced,Rank sum,order,json,0.0
+balanced,Rank sum,order,bincode,0.0781
+balanced,Rank sum,order,rkyv,0.0163
+balanced,Rank sum,order,protobuf,0.1256
+balanced,Rank sum,order,flatbuffers,0.3159
+balanced,Rank sum,order,sbe,0.4641
+balanced,Weighted sum,book_small,json,0.0
+balanced,Weighted sum,book_small,bincode,0.0055
+balanced,Weighted sum,book_small,rkyv,0.0
+balanced,Weighted sum,book_small,protobuf,0.2832
+balanced,Weighted sum,book_small,flatbuffers,0.0
+balanced,Weighted sum,book_small,sbe,0.7113
+balanced,TOPSIS,book_small,json,0.0
+balanced,TOPSIS,book_small,bincode,0.0347
+balanced,TOPSIS,book_small,rkyv,0.0
+balanced,TOPSIS,book_small,protobuf,0.0446
+balanced,TOPSIS,book_small,flatbuffers,0.0
+balanced,TOPSIS,book_small,sbe,0.9207
+balanced,Rank sum,book_small,json,0.0
+balanced,Rank sum,book_small,bincode,0.0507
+balanced,Rank sum,book_small,rkyv,0.0
+balanced,Rank sum,book_small,protobuf,0.237
+balanced,Rank sum,book_small,flatbuffers,0.0
+balanced,Rank sum,book_small,sbe,0.7123
+balanced,Weighted sum,book_medium,json,0.0009
+balanced,Weighted sum,book_medium,bincode,0.2064
+balanced,Weighted sum,book_medium,rkyv,0.0069
+balanced,Weighted sum,book_medium,protobuf,0.0607
+balanced,Weighted sum,book_medium,flatbuffers,0.0
+balanced,Weighted sum,book_medium,sbe,0.7251
+balanced,TOPSIS,book_medium,json,0.0
+balanced,TOPSIS,book_medium,bincode,0.0883
+balanced,TOPSIS,book_medium,rkyv,0.0276
+balanced,TOPSIS,book_medium,protobuf,0.0164
+balanced,TOPSIS,book_medium,flatbuffers,0.0
+balanced,TOPSIS,book_medium,sbe,0.8677
+balanced,Rank sum,book_medium,json,0.0453
+balanced,Rank sum,book_medium,bincode,0.1331
+balanced,Rank sum,book_medium,rkyv,0.0252
+balanced,Rank sum,book_medium,protobuf,0.0457
+balanced,Rank sum,book_medium,flatbuffers,0.0
+balanced,Rank sum,book_medium,sbe,0.7507
+balanced,Weighted sum,book_large,json,0.0
+balanced,Weighted sum,book_large,bincode,0.495
+balanced,Weighted sum,book_large,rkyv,0.0218
+balanced,Weighted sum,book_large,protobuf,0.0043
+balanced,Weighted sum,book_large,flatbuffers,0.0
+balanced,Weighted sum,book_large,sbe,0.4789
+balanced,TOPSIS,book_large,json,0.0
+balanced,TOPSIS,book_large,bincode,0.2344
+balanced,TOPSIS,book_large,rkyv,0.0587
+balanced,TOPSIS,book_large,protobuf,0.0
+balanced,TOPSIS,book_large,flatbuffers,0.0
+balanced,TOPSIS,book_large,sbe,0.7069
+balanced,Weighted product,book_large,json,0.0
+balanced,Weighted product,book_large,bincode,0.1256
+balanced,Weighted product,book_large,rkyv,0.0187
+balanced,Weighted product,book_large,protobuf,0.0
+balanced,Weighted product,book_large,flatbuffers,0.0
+balanced,Weighted product,book_large,sbe,0.8557
+balanced,Rank sum,book_large,json,0.0
+balanced,Rank sum,book_large,bincode,0.666
+balanced,Rank sum,book_large,rkyv,0.0635
+balanced,Rank sum,book_large,protobuf,0.0652
+balanced,Rank sum,book_large,flatbuffers,0.0
+balanced,Rank sum,book_large,sbe,0.2053
+balanced,Weighted sum,mixed,json,0.0071
+balanced,Weighted sum,mixed,bincode,0.0055
+balanced,Weighted sum,mixed,rkyv,0.0919
+balanced,Weighted sum,mixed,protobuf,0.1801
+balanced,Weighted sum,mixed,flatbuffers,0.1066
+balanced,Weighted sum,mixed,sbe,0.6088
+balanced,TOPSIS,mixed,json,0.0074
+balanced,TOPSIS,mixed,bincode,0.019
+balanced,TOPSIS,mixed,rkyv,0.2468
+balanced,TOPSIS,mixed,protobuf,0.0585
+balanced,TOPSIS,mixed,flatbuffers,0.1322
+balanced,TOPSIS,mixed,sbe,0.5361
+balanced,Weighted product,mixed,json,0.0
+balanced,Weighted product,mixed,bincode,0.0029
+balanced,Weighted product,mixed,rkyv,0.6278
+balanced,Weighted product,mixed,protobuf,0.0336
+balanced,Weighted product,mixed,flatbuffers,0.1358
+balanced,Weighted product,mixed,sbe,0.1999
+balanced,Rank sum,mixed,json,0.0
+balanced,Rank sum,mixed,bincode,0.0205
+balanced,Rank sum,mixed,rkyv,0.5952
+balanced,Rank sum,mixed,protobuf,0.2037
+balanced,Rank sum,mixed,flatbuffers,0.0764
+balanced,Rank sum,mixed,sbe,0.1042
+balanced,Weighted sum,burst,json,0.0008
+balanced,Weighted sum,burst,bincode,0.0142
+balanced,Weighted sum,burst,rkyv,0.0137
+balanced,Weighted sum,burst,protobuf,0.2114
+balanced,Weighted sum,burst,flatbuffers,0.1815
+balanced,Weighted sum,burst,sbe,0.5784
+balanced,TOPSIS,burst,json,0.0021
+balanced,TOPSIS,burst,bincode,0.0308
+balanced,TOPSIS,burst,rkyv,0.1148
+balanced,TOPSIS,burst,protobuf,0.0838
+balanced,TOPSIS,burst,flatbuffers,0.1781
+balanced,TOPSIS,burst,sbe,0.5904
+balanced,Weighted product,burst,json,0.0
+balanced,Weighted product,burst,bincode,0.0113
+balanced,Weighted product,burst,rkyv,0.1736
+balanced,Weighted product,burst,protobuf,0.0645
+balanced,Weighted product,burst,flatbuffers,0.1239
+balanced,Weighted product,burst,sbe,0.6267
+balanced,Rank sum,burst,json,0.0
+balanced,Rank sum,burst,bincode,0.0205
+balanced,Rank sum,burst,rkyv,0.5952
+balanced,Rank sum,burst,protobuf,0.2037
+balanced,Rank sum,burst,flatbuffers,0.0764
+balanced,Rank sum,burst,sbe,0.1042
+throughput_oriented,Weighted sum,tick,json,0.0
+throughput_oriented,Weighted sum,tick,bincode,0.0
+throughput_oriented,Weighted sum,tick,rkyv,0.0
+throughput_oriented,Weighted sum,tick,protobuf,0.0
+throughput_oriented,Weighted sum,tick,flatbuffers,0.0
+throughput_oriented,Weighted sum,tick,sbe,1.0
+throughput_oriented,TOPSIS,tick,json,0.0
+throughput_oriented,TOPSIS,tick,bincode,0.0
+throughput_oriented,TOPSIS,tick,rkyv,0.0
+throughput_oriented,TOPSIS,tick,protobuf,0.0
+throughput_oriented,TOPSIS,tick,flatbuffers,0.0
+throughput_oriented,TOPSIS,tick,sbe,1.0
+throughput_oriented,Weighted product,tick,json,0.0
+throughput_oriented,Weighted product,tick,bincode,0.0
+throughput_oriented,Weighted product,tick,rkyv,0.0
+throughput_oriented,Weighted product,tick,protobuf,0.0
+throughput_oriented,Weighted product,tick,flatbuffers,0.0
+throughput_oriented,Weighted product,tick,sbe,1.0
+throughput_oriented,Rank sum,tick,json,0.0
+throughput_oriented,Rank sum,tick,bincode,0.1265
+throughput_oriented,Rank sum,tick,rkyv,0.0
+throughput_oriented,Rank sum,tick,protobuf,0.1531
+throughput_oriented,Rank sum,tick,flatbuffers,0.0
+throughput_oriented,Rank sum,tick,sbe,0.7204
+throughput_oriented,Weighted sum,order,json,0.0
+throughput_oriented,Weighted sum,order,bincode,0.0
+throughput_oriented,Weighted sum,order,rkyv,0.0001
+throughput_oriented,Weighted sum,order,protobuf,0.0
+throughput_oriented,Weighted sum,order,flatbuffers,0.0
+throughput_oriented,Weighted sum,order,sbe,0.9999
+throughput_oriented,TOPSIS,order,json,0.0
+throughput_oriented,TOPSIS,order,bincode,0.0
+throughput_oriented,TOPSIS,order,rkyv,0.0
+throughput_oriented,TOPSIS,order,protobuf,0.0
+throughput_oriented,TOPSIS,order,flatbuffers,0.0
+throughput_oriented,TOPSIS,order,sbe,1.0
+throughput_oriented,Weighted product,order,json,0.0
+throughput_oriented,Weighted product,order,bincode,0.0
+throughput_oriented,Weighted product,order,rkyv,0.0
+throughput_oriented,Weighted product,order,protobuf,0.0
+throughput_oriented,Weighted product,order,flatbuffers,0.0
+throughput_oriented,Weighted product,order,sbe,1.0
+throughput_oriented,Rank sum,order,json,0.0
+throughput_oriented,Rank sum,order,bincode,0.0087
+throughput_oriented,Rank sum,order,rkyv,0.0
+throughput_oriented,Rank sum,order,protobuf,0.0146
+throughput_oriented,Rank sum,order,flatbuffers,0.0
+throughput_oriented,Rank sum,order,sbe,0.9767
+throughput_oriented,Weighted sum,book_small,json,0.0
+throughput_oriented,Weighted sum,book_small,bincode,0.0
+throughput_oriented,Weighted sum,book_small,rkyv,0.0
+throughput_oriented,Weighted sum,book_small,protobuf,0.0
+throughput_oriented,Weighted sum,book_small,flatbuffers,0.0
+throughput_oriented,Weighted sum,book_small,sbe,1.0
+throughput_oriented,TOPSIS,book_small,json,0.0
+throughput_oriented,TOPSIS,book_small,bincode,0.0
+throughput_oriented,TOPSIS,book_small,rkyv,0.0
+throughput_oriented,TOPSIS,book_small,protobuf,0.0
+throughput_oriented,TOPSIS,book_small,flatbuffers,0.0
+throughput_oriented,TOPSIS,book_small,sbe,1.0
+throughput_oriented,Rank sum,book_small,json,0.0
+throughput_oriented,Rank sum,book_small,bincode,0.0029
+throughput_oriented,Rank sum,book_small,rkyv,0.0
+throughput_oriented,Rank sum,book_small,protobuf,0.001
+throughput_oriented,Rank sum,book_small,flatbuffers,0.0
+throughput_oriented,Rank sum,book_small,sbe,0.9961
+throughput_oriented,Weighted sum,book_medium,json,0.0
+throughput_oriented,Weighted sum,book_medium,bincode,0.0
+throughput_oriented,Weighted sum,book_medium,rkyv,0.0494
+throughput_oriented,Weighted sum,book_medium,protobuf,0.0
+throughput_oriented,Weighted sum,book_medium,flatbuffers,0.0
+throughput_oriented,Weighted sum,book_medium,sbe,0.9506
+throughput_oriented,TOPSIS,book_medium,json,0.0
+throughput_oriented,TOPSIS,book_medium,bincode,0.0
+throughput_oriented,TOPSIS,book_medium,rkyv,0.1769
+throughput_oriented,TOPSIS,book_medium,protobuf,0.0
+throughput_oriented,TOPSIS,book_medium,flatbuffers,0.0
+throughput_oriented,TOPSIS,book_medium,sbe,0.8231
+throughput_oriented,Rank sum,book_medium,json,0.0
+throughput_oriented,Rank sum,book_medium,bincode,0.0196
+throughput_oriented,Rank sum,book_medium,rkyv,0.2556
+throughput_oriented,Rank sum,book_medium,protobuf,0.0
+throughput_oriented,Rank sum,book_medium,flatbuffers,0.0
+throughput_oriented,Rank sum,book_medium,sbe,0.7248
+throughput_oriented,Weighted sum,book_large,json,0.0
+throughput_oriented,Weighted sum,book_large,bincode,0.0
+throughput_oriented,Weighted sum,book_large,rkyv,0.1563
+throughput_oriented,Weighted sum,book_large,protobuf,0.0
+throughput_oriented,Weighted sum,book_large,flatbuffers,0.0
+throughput_oriented,Weighted sum,book_large,sbe,0.8437
+throughput_oriented,TOPSIS,book_large,json,0.0
+throughput_oriented,TOPSIS,book_large,bincode,0.0
+throughput_oriented,TOPSIS,book_large,rkyv,0.3433
+throughput_oriented,TOPSIS,book_large,protobuf,0.0
+throughput_oriented,TOPSIS,book_large,flatbuffers,0.0
+throughput_oriented,TOPSIS,book_large,sbe,0.6567
+throughput_oriented,Weighted product,book_large,json,0.0
+throughput_oriented,Weighted product,book_large,bincode,0.0
+throughput_oriented,Weighted product,book_large,rkyv,0.1633
+throughput_oriented,Weighted product,book_large,protobuf,0.0
+throughput_oriented,Weighted product,book_large,flatbuffers,0.0
+throughput_oriented,Weighted product,book_large,sbe,0.8367
+throughput_oriented,Rank sum,book_large,json,0.0
+throughput_oriented,Rank sum,book_large,bincode,0.4607
+throughput_oriented,Rank sum,book_large,rkyv,0.4577
+throughput_oriented,Rank sum,book_large,protobuf,0.0
+throughput_oriented,Rank sum,book_large,flatbuffers,0.0
+throughput_oriented,Rank sum,book_large,sbe,0.0816
+throughput_oriented,Weighted sum,mixed,json,0.0
+throughput_oriented,Weighted sum,mixed,bincode,0.0
+throughput_oriented,Weighted sum,mixed,rkyv,0.0
+throughput_oriented,Weighted sum,mixed,protobuf,0.0
+throughput_oriented,Weighted sum,mixed,flatbuffers,0.0
+throughput_oriented,Weighted sum,mixed,sbe,1.0
+throughput_oriented,TOPSIS,mixed,json,0.0
+throughput_oriented,TOPSIS,mixed,bincode,0.0
+throughput_oriented,TOPSIS,mixed,rkyv,0.0
+throughput_oriented,TOPSIS,mixed,protobuf,0.0
+throughput_oriented,TOPSIS,mixed,flatbuffers,0.0
+throughput_oriented,TOPSIS,mixed,sbe,1.0
+throughput_oriented,Weighted product,mixed,json,0.0
+throughput_oriented,Weighted product,mixed,bincode,0.0
+throughput_oriented,Weighted product,mixed,rkyv,0.1275
+throughput_oriented,Weighted product,mixed,protobuf,0.0
+throughput_oriented,Weighted product,mixed,flatbuffers,0.0
+throughput_oriented,Weighted product,mixed,sbe,0.8725
+throughput_oriented,Rank sum,mixed,json,0.0
+throughput_oriented,Rank sum,mixed,bincode,0.0019
+throughput_oriented,Rank sum,mixed,rkyv,0.5282
+throughput_oriented,Rank sum,mixed,protobuf,0.0321
+throughput_oriented,Rank sum,mixed,flatbuffers,0.0
+throughput_oriented,Rank sum,mixed,sbe,0.4378
+throughput_oriented,Weighted sum,burst,json,0.0
+throughput_oriented,Weighted sum,burst,bincode,0.0
+throughput_oriented,Weighted sum,burst,rkyv,0.0
+throughput_oriented,Weighted sum,burst,protobuf,0.0001
+throughput_oriented,Weighted sum,burst,flatbuffers,0.0
+throughput_oriented,Weighted sum,burst,sbe,0.9999
+throughput_oriented,TOPSIS,burst,json,0.0
+throughput_oriented,TOPSIS,burst,bincode,0.0
+throughput_oriented,TOPSIS,burst,rkyv,0.0
+throughput_oriented,TOPSIS,burst,protobuf,0.0
+throughput_oriented,TOPSIS,burst,flatbuffers,0.0
+throughput_oriented,TOPSIS,burst,sbe,1.0
+throughput_oriented,Weighted product,burst,json,0.0
+throughput_oriented,Weighted product,burst,bincode,0.0
+throughput_oriented,Weighted product,burst,rkyv,0.0
+throughput_oriented,Weighted product,burst,protobuf,0.0
+throughput_oriented,Weighted product,burst,flatbuffers,0.0
+throughput_oriented,Weighted product,burst,sbe,1.0
+throughput_oriented,Rank sum,burst,json,0.0
+throughput_oriented,Rank sum,burst,bincode,0.0019
+throughput_oriented,Rank sum,burst,rkyv,0.5282
+throughput_oriented,Rank sum,burst,protobuf,0.0321
+throughput_oriented,Rank sum,burst,flatbuffers,0.0
+throughput_oriented,Rank sum,burst,sbe,0.4378

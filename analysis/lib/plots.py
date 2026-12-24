@@ -215,10 +215,12 @@ def directional_sweep(sweep, scenarios, plots_dir):
                     y, i - start, left=start - 0.5, height=0.8, color=COLORS[winners[start]],
                     edgecolor="white", linewidth=1.5,
                 )
-                # Name written on a white label: readable on every color.
+                # Name written on a white label: readable on every color. The longest
+                # one fits into a single step only if it is smaller.
+                size, pad = (7, 0.5) if i - start == 1 else (8, 1.2)
                 ax.text(
                     (start + i - 1) / 2, y, _label(winners[start]), ha="center", va="center",
-                    bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.2},
+                    fontsize=size, bbox={"facecolor": "white", "edgecolor": "none", "pad": pad},
                 )
                 start = i
     ax.set_xticks(range(len(weights)), [f"{w:.2f}" for w in weights])

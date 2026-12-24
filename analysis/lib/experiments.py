@@ -9,7 +9,8 @@ are measured together with their own baseline runs.
 """
 
 import json
-import os
+import zipfile
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -149,17 +150,19 @@ def _ratio_cells(row: pd.Series, digits: int) -> str:
 def load_message_types(df: pd.DataFrame, runs_dir: str) -> pd.DataFrame:
     """
     Round-trip latency per message type, plus the whole mix as type "all", from
-    the per-run JSON files that belong to the S6 and S7 rows of `df`. Empty if
-    the runs predate the breakdown.
+    the per-run JSON files that belong to the S6 and S7 rows of `df`. They are in
+    `runs_dir` itself or in its raw_runs.zip. Empty if the runs predate the breakdown.
     """
+    files, archive = Path(runs_dir), Path(runs_dir, "raw_runs.zip")
+    if archive.exists() and not any(files.glob("run_*.json")):
+        files = zipfile.Path(archive)
     rows = []
     for scenario in ["mixed", "burst"]:
         for row in df[df["scenario"] == scenario].itertuples():
-            path = os.path.join(runs_dir, f"run_{row.protocol}_{scenario}_{row.seed}.json")
-            if not os.path.exists(path):
+            path = files / f"run_{row.protocol}_{scenario}_{row.seed}.json"
+            if not path.exists():
                 continue
-            with open(path) as f:
-                run = json.load(f)["run"]
+            run = json.loads(path.read_text(encoding="utf-8"))["run"]
             if run["roundtrip_latency"]["p99_ns"] != row.rt_p99_ns:
                 raise ValueError(f"{path} and the CSV come from different runs")
             by_type = run.get("by_message_type")

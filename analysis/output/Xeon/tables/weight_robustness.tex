@@ -1,0 +1,28 @@
+\begin{table*}[htbp]
+\centering
+\caption{Most Frequent Best Protocol and Its Share (\%) of Random Weights That Keep the Priority Order of the Profile}
+\label{tab:weight_robustness}
+\begin{tabular}{llllllll}
+\hline
+Method & S1 & S2 & S3 & S4 & S5 & S6 & S7 \\
+\hline
+\multicolumn{8}{l}{\textbf{Tail-Sensitive}} \\
+  Weighted sum & rkyv 86 & rkyv 44 & SBE 100 & SBE 89 & Bincode 96 & rkyv 100 & SBE 100 \\
+  TOPSIS & rkyv 94 & SBE 87 & SBE 100 & SBE 99 & FlatBuffers 73 & rkyv 97 & SBE 98 \\
+  Weighted product & SBE 99 & SBE 100 & SBE 100 & SBE 97 & rkyv 90 & rkyv 100 & SBE 100 \\
+  Rank sum & SBE 52 & rkyv 66 & SBE 100 & SBE 96 & Bincode 81 & rkyv 100 & SBE 100 \\
+\hline
+\multicolumn{8}{l}{\textbf{Balanced}} \\
+  Weighted sum & rkyv 66 & SBE 50 & SBE 82 & SBE 53 & Bincode 74 & rkyv 66 & SBE 88 \\
+  TOPSIS & rkyv 81 & SBE 73 & SBE 90 & rkyv 43 & rkyv 34 & rkyv 64 & SBE 83 \\
+  Weighted product & SBE 50 & SBE 84 & SBE 95 & SBE 68 & rkyv 59 & rkyv 90 & SBE 88 \\
+  Rank sum & rkyv 66 & Bincode 32 & SBE 57 & SBE 61 & Bincode 79 & rkyv 91 & SBE 66 \\
+\hline
+\multicolumn{8}{l}{\textbf{Throughput-Oriented}} \\
+  Weighted sum & SBE 93 & SBE 100 & SBE 100 & rkyv 74 & rkyv 74 & SBE 98 & SBE 100 \\
+  TOPSIS & rkyv 59 & SBE 100 & SBE 100 & rkyv 100 & rkyv 98 & SBE 94 & SBE 100 \\
+  Weighted product & SBE 78 & SBE 100 & SBE 100 & rkyv 85 & rkyv 100 & rkyv 69 & SBE 100 \\
+  Rank sum & SBE 66 & SBE 83 & SBE 91 & SBE 56 & rkyv 52 & rkyv 68 & SBE 95 \\
+\hline
+\end{tabular}
+\end{table*}
