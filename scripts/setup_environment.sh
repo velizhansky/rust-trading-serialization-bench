@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # ============================================================
-# Benchmark Environment Setup (Section IV-D)
+# Benchmark Environment Setup
 #
 # Run once on a fresh bare-metal server with Ubuntu 24.04 (x86-64 or ARM).
 # Configures CPU governor, Turbo Boost, idle states, interrupts,
@@ -15,8 +15,8 @@ set -euo pipefail
 #   sudo bash scripts/setup_environment.sh
 # ============================================================
 
-BENCH_CORE=2  # Must match CPU_CORE in run_experiment.sh (Section IV-D.1)
-# Same compiler on every machine (Section V-A.2)
+BENCH_CORE=2  # Must match CPU_CORE in run_experiment.sh
+# Same compiler on every machine
 RUST_VERSION=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
 
 echo "=== Benchmark Environment Setup ==="
@@ -66,7 +66,7 @@ else
     echo "[2/8] Rust already installed: $(rustc --version)"
 fi
 
-# --- 3. CPU governor → performance (Section IV-D.2) ---
+# --- 3. CPU governor → performance ---
 echo "[3/8] Setting CPU governor to 'performance'..."
 GOVERNOR_PATH="/sys/devices/system/cpu/cpu${BENCH_CORE}/cpufreq/scaling_governor"
 if [[ -f "$GOVERNOR_PATH" ]]; then
@@ -84,7 +84,7 @@ else
     echo "  WARNING: Governor path not found. DVFS control unavailable."
 fi
 
-# --- 4. Disable Turbo Boost (Section IV-D.2) ---
+# --- 4. Disable Turbo Boost ---
 echo "[4/8] Disabling Turbo Boost..."
 TURBO_PSTATE="/sys/devices/system/cpu/intel_pstate/no_turbo"
 TURBO_CPUFREQ="/sys/devices/system/cpu/cpufreq/boost"

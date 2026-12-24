@@ -7,40 +7,40 @@
 Variant & S1 & S2 & S3 & S4 & S5 & S6 & S7 & $\tau$ \\
 \hline
 \multicolumn{9}{l}{\textbf{Tail-Sensitive}} \\
-  Weighted sum & rkyv & rkyv & SBE & SBE & Bincode & rkyv & SBE & 1.00 \\
-  TOPSIS & rkyv & SBE & SBE & SBE & FlatBuffers & rkyv & SBE & 0.70 \\
-  Weighted product & SBE & SBE & SBE & SBE & rkyv & rkyv & SBE & 0.64 \\
-  Rank sum & rkyv & rkyv & SBE & SBE & Bincode & rkyv & SBE & 0.84 \\
-  Without TLP & rkyv & JSON & SBE & SBE & Bincode & rkyv & SBE & 0.54 \\
-  Without TAR & rkyv & SBE & SBE & SBE & FlatBuffers & SBE & SBE & 0.77 \\
-  Without LSC & SBE & SBE & SBE & SBE & Bincode & rkyv & SBE & 0.85 \\
-  Without SE & rkyv & FlatBuffers & SBE & SBE & Bincode & rkyv & SBE & 0.85 \\
-  Without TP & rkyv & FlatBuffers & SBE & Bincode & Bincode & rkyv & SBE & 0.89 \\
-  Without JSON & rkyv & SBE & SBE & SBE & Bincode & rkyv & SBE & 0.89 \\
+  Weighted sum & rkyv & rkyv & SBE & SBE & Bincode & rkyv & rkyv & 1.00 \\
+  TOPSIS & rkyv & SBE & SBE & SBE & Bincode & rkyv & rkyv & 0.77 \\
+  Weighted product & SBE & SBE & SBE & SBE & rkyv & rkyv & rkyv & 0.66 \\
+  Rank sum & rkyv & rkyv & SBE & SBE & Bincode & rkyv & rkyv & 0.88 \\
+  Without TLP & rkyv & JSON & SBE & SBE & Bincode & rkyv & rkyv & 0.49 \\
+  Without TAR & rkyv & SBE & SBE & SBE & Bincode & SBE & SBE & 0.79 \\
+  Without LSC & SBE & SBE & SBE & SBE & Bincode & rkyv & rkyv & 0.85 \\
+  Without SE & rkyv & FlatBuffers & SBE & SBE & Bincode & rkyv & rkyv & 0.87 \\
+  Without TP & rkyv & FlatBuffers & SBE & Bincode & Bincode & rkyv & rkyv & 0.85 \\
+  Without JSON & rkyv & SBE & SBE & SBE & Bincode & rkyv & rkyv & 0.91 \\
 \hline
 \multicolumn{9}{l}{\textbf{Balanced}} \\
-  Weighted sum & rkyv & SBE & SBE & SBE & Bincode & rkyv & SBE & 1.00 \\
-  TOPSIS & rkyv & SBE & SBE & rkyv & SBE & rkyv & SBE & 0.75 \\
-  Weighted product & SBE & SBE & SBE & SBE & rkyv & rkyv & SBE & 0.73 \\
-  Rank sum & rkyv & Bincode = rkyv = SBE & SBE & SBE & Bincode & rkyv & SBE & 0.89 \\
-  Without TLP & rkyv & FlatBuffers & SBE & SBE & Bincode & rkyv & SBE & 0.77 \\
-  Without TAR & rkyv & SBE & SBE & rkyv & FlatBuffers & SBE & SBE & 0.83 \\
-  Without LSC & SBE & SBE & SBE & SBE & Bincode & rkyv & SBE & 0.83 \\
-  Without SE & rkyv & SBE & SBE & SBE & Bincode & rkyv & SBE & 0.77 \\
-  Without TP & rkyv & FlatBuffers & Bincode & Bincode & Bincode & rkyv & rkyv & 0.68 \\
-  Without JSON & rkyv & SBE & SBE & Bincode & Bincode & rkyv & SBE & 0.91 \\
+  Weighted sum & rkyv & SBE & SBE & SBE & Bincode & rkyv & rkyv & 1.00 \\
+  TOPSIS & rkyv & SBE & SBE & rkyv & SBE & rkyv & rkyv & 0.79 \\
+  Weighted product & SBE & SBE & SBE & SBE & rkyv & rkyv & rkyv & 0.77 \\
+  Rank sum & rkyv & Bincode = rkyv = SBE & SBE & SBE & Bincode & rkyv & rkyv & 0.87 \\
+  Without TLP & rkyv & FlatBuffers & SBE & SBE & Bincode & rkyv & SBE & 0.71 \\
+  Without TAR & rkyv & SBE & SBE & rkyv & Bincode & SBE & SBE & 0.79 \\
+  Without LSC & SBE & SBE & SBE & SBE & Bincode & SBE & SBE & 0.81 \\
+  Without SE & rkyv & SBE & SBE & SBE & Bincode & rkyv & rkyv & 0.77 \\
+  Without TP & rkyv & FlatBuffers & Bincode & Bincode & Bincode & rkyv & rkyv & 0.66 \\
+  Without JSON & rkyv & SBE & SBE & Bincode & Bincode & rkyv & rkyv & 0.89 \\
 \hline
 \multicolumn{9}{l}{\textbf{Throughput-Oriented}} \\
   Weighted sum & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 1.00 \\
   TOPSIS & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.90 \\
-  Weighted product & SBE & SBE & SBE & rkyv & rkyv & rkyv & SBE & 0.90 \\
-  Rank sum & SBE & SBE & SBE & SBE & rkyv & rkyv = SBE & SBE & 0.82 \\
+  Weighted product & SBE & SBE & SBE & rkyv & rkyv & rkyv & rkyv & 0.90 \\
+  Rank sum & SBE & SBE & SBE & SBE & rkyv & rkyv = SBE & rkyv = SBE & 0.84 \\
   Without TLP & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 1.00 \\
   Without TAR & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.92 \\
   Without LSC & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.94 \\
   Without SE & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.87 \\
-  Without TP & rkyv & Protobuf & Bincode & Bincode & Bincode & rkyv & rkyv & 0.52 \\
-  Without JSON & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.89 \\
+  Without TP & rkyv & Protobuf & Bincode & Bincode & Bincode & rkyv & rkyv & 0.50 \\
+  Without JSON & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.86 \\
 \hline
 \end{tabular}
 \end{table*}

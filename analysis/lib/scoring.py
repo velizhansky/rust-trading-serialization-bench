@@ -1,5 +1,5 @@
 """
-Metric extraction, normalization, and composite scoring (Section IV-B).
+Metric extraction, normalization, and composite scoring.
 
 Reads all_runs.csv and computes:
 - Per-(protocol, scenario) aggregated metrics with BCa CIs
@@ -13,21 +13,21 @@ from dataclasses import dataclass
 
 from .bootstrap import bca_bootstrap_ci
 
-# Five paper metrics (Section IV-A)
+# Five paper metrics
 METRIC_NAMES = ["TLP", "TAR", "LSC", "SE", "TP"]
 
 # Column mapping: paper metric name -> CSV column from RunResult::csv_header().
 # TAR uses the pre-computed per-run ratio (rt_tar_p99 = p99/p50 within each run),
-# NOT a post-hoc ratio of aggregated percentiles — per Section IV-C.3.
+# NOT a post-hoc ratio of aggregated percentiles.
 METRIC_COLUMNS = {
-    "TLP": "rt_p99_ns",        # Tail Latency Profile: p99 of round-trip (Section IV-A.2)
-    "TAR": "rt_tar_p99",       # Tail Amplification Ratio: p99/p50 per run (Section IV-A.3)
-    "LSC": "rt_lsc",           # Latency Stability Coefficient: MAD/median (Section IV-A.4)
-    "SE": "size_median",       # Size Efficiency: median encoded bytes (Section IV-A.5)
-    "TP": "throughput_msg_sec", # Throughput: msg/sec over 5s window (Section IV-A.6)
+    "TLP": "rt_p99_ns",        # Tail Latency Profile: p99 of round-trip
+    "TAR": "rt_tar_p99",       # Tail Amplification Ratio: p99/p50 per run
+    "LSC": "rt_lsc",           # Latency Stability Coefficient: MAD/median
+    "SE": "size_median",       # Size Efficiency: median encoded bytes
+    "TP": "throughput_msg_sec", # Throughput: msg/sec over 5s window
 }
 
-# Direction: True = lower is better, False = higher is better (Section IV-B.1)
+# Direction: True = lower is better, False = higher is better
 METRIC_LOWER_IS_BETTER = {
     "TLP": True,   # lower tail latency = better
     "TAR": True,   # closer to 1.0 = more predictable
@@ -36,7 +36,7 @@ METRIC_LOWER_IS_BETTER = {
     "TP": False,   # higher throughput = better
 }
 
-# Usage profiles (Section IV-B.3, Table II).
+# Usage profiles.
 # Tail-sensitive: 80% weight on tail-aware metrics (TLP+TAR+LSC).
 # Balanced: equal weight — general-purpose baseline.
 # Throughput-oriented: 50% TP — batch processing, market data distribution.
@@ -82,7 +82,7 @@ class ProtocolScenarioResult:
     rt_cv: AggregatedMetric = None
     encode_cv: AggregatedMetric = None
     decode_cv: AggregatedMetric = None
-    # Encode/decode detail (Section IV-A.1: reported separately for diagnostics)
+    # Encode/decode detail (reported separately for diagnostics)
     encode_p50_ns: AggregatedMetric = None
     encode_p99_ns: AggregatedMetric = None
     decode_p50_ns: AggregatedMetric = None
@@ -240,7 +240,7 @@ def normalize_metrics(
     results: list[ProtocolScenarioResult],
 ) -> dict[tuple[str, str], dict[str, float]]:
     """
-    Min-max normalize metrics within each scenario (Section IV-B.1).
+    Min-max normalize metrics within each scenario.
 
     Returns dict: (protocol, scenario) -> {metric_name: normalized_value}
     Normalized: 0 = best, 1 = worst. Scenarios where a metric is undefined for
@@ -270,7 +270,7 @@ def normalize_metrics(
 
                 if span < 1e-12:
                     # All protocols identical for this metric — no differentiation.
-                    # Set to 0.0 (best) per Section IV-B.1: "contributes zero to CS."
+                    # Set to 0.0 (best), so it adds nothing to the score.
                     normalized[key][metric] = 0.0
                 elif METRIC_LOWER_IS_BETTER[metric]:
                     normalized[key][metric] = (val - min_val) / span

@@ -209,9 +209,9 @@ fn test_short_name_roundtrip() {
     }
 }
 
-// --- Methodology guard tests (Section V-D) ---
+// --- Methodology guard tests ---
 
-/// Verify symbol lengths are 3–6 characters (Section V-D.4).
+/// Verify symbol lengths are 3–6 characters.
 #[test]
 fn test_order_symbol_length_range() {
     let messages = Scenario::OrderEntry.generate_messages_with_seed(42);
@@ -220,7 +220,7 @@ fn test_order_symbol_length_range() {
             let len = order.symbol.len();
             assert!(
                 (3..=6).contains(&len),
-                "Symbol '{}' has length {}, expected 3–6 (Section V-D.4)",
+                "Symbol '{}' has length {}, expected 3–6",
                 order.symbol,
                 len
             );
@@ -228,7 +228,7 @@ fn test_order_symbol_length_range() {
     }
 }
 
-/// Verify client_order_id lengths are 15–22 characters (Section V-D.4).
+/// Verify client_order_id lengths are 15–22 characters.
 #[test]
 fn test_order_client_order_id_length_range() {
     let messages = Scenario::OrderEntry.generate_messages_with_seed(42);
@@ -237,7 +237,7 @@ fn test_order_client_order_id_length_range() {
             let len = order.client_order_id.len();
             assert!(
                 (15..=22).contains(&len),
-                "client_order_id '{}' has length {}, expected 15–22 (Section V-D.4)",
+                "client_order_id '{}' has length {}, expected 15–22",
                 order.client_order_id,
                 len
             );
@@ -245,7 +245,7 @@ fn test_order_client_order_id_length_range() {
     }
 }
 
-/// Verify Order uses the same 15-instrument set as Tick and OrderBook (Section V-D.4).
+/// Verify Order uses the same 15-instrument set as Tick and OrderBook.
 #[test]
 fn test_order_instrument_id_from_instrument_set() {
     use std::collections::HashSet;
@@ -269,14 +269,14 @@ fn test_order_instrument_id_from_instrument_set() {
         if let Message::Order(order) = msg {
             assert!(
                 tick_instruments.contains(&order.instrument_id),
-                "Order instrument_id {} not in the 15-instrument set (Section V-D.4)",
+                "Order instrument_id {} not in the 15-instrument set",
                 order.instrument_id
             );
         }
     }
 }
 
-/// Verify every order book scenario has a fixed depth, equal on both sides (Section V-D.1).
+/// Verify every order book scenario has a fixed depth, equal on both sides.
 #[test]
 fn test_order_book_depth_is_fixed() {
     for (scenario, levels) in [

@@ -1,15 +1,14 @@
-//! Workload generation for evaluation scenarios (Section V-D).
+//! Workload generation for evaluation scenarios.
 //!
 //! Each scenario produces a deterministic sequence of trading messages from a
 //! given seed via ChaCha12 PRNG (`StdRng`). Consecutive seeds (42–71) yield
-//! 30 distinct but reproducible replications per (protocol, scenario) pair
-//! (Section IV-C.1).
+//! 30 distinct but reproducible replications per (protocol, scenario) pair.
 
 use crate::messages::{Order, OrderBook, OrderType, PriceLevel, Side, Tick};
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
 
-// --- Generation parameters (Section V-D.4) ---
+// --- Generation parameters ---
 // 15 numeric instrument IDs spanning 3 asset-class prefixes.
 const INSTRUMENTS: &[u64] = &[
     100001, 100002, 100003, 100004, 100005, 200001, 200002, 200003, 200004, 200005, 300001, 300002,
@@ -22,7 +21,7 @@ const BASE_PRICES: &[i64] = &[
     5000000, 10000000, 15000000, 25000000, 50000000, 100000, 500000, 1000000, 3000000, 20000000,
 ];
 
-// 20 ticker symbols: crypto (5), equities (11), FX (4). Lengths 3–6 chars (Section V-D.4).
+// 20 ticker symbols: crypto (5), equities (11), FX (4). Lengths 3–6 chars.
 const SYMBOLS: &[&str] = &[
     "BTCUSD", "ETHUSD", "SOLUSD", "ADAUSD", "DOTUSD", "AAPL", "MSFT", "GOOGL", "AMZN", "TSLA",
     "NVDA", "JPM", "BAC", "GSPC", "MSTR", "COIN", "EURUSD", "GBPUSD", "USDJPY", "AUDUSD",
@@ -31,7 +30,7 @@ const SYMBOLS: &[&str] = &[
 // Jan 1 2024 00:00:00 UTC in nanoseconds — anchor for generated timestamps.
 const BASE_TIMESTAMP: u64 = 1704067200000000000;
 
-// S6/S7 mixed workload distribution (Section V-D.2, Table III).
+// S6/S7 mixed workload distribution.
 pub const MIXED_TICK_RATIO: f64 = 0.70;
 pub const MIXED_ORDER_RATIO: f64 = 0.20;
 pub const MIXED_BOOK_SMALL_RATIO: f64 = 0.06;
@@ -39,7 +38,7 @@ pub const MIXED_BOOK_MEDIUM_RATIO: f64 = 0.02;
 // Remaining 2% = large order books (100 levels). At 1% the p99 could fall on either
 // side of the boundary between medium and large books, depending on the seed.
 
-// Buy/sell asymmetry by message type (Section V-D.1):
+// Buy/sell asymmetry by message type:
 //   Ticks:  52% buy / 48% sell — reflects execution-side bias where
 //           market orders from buyers hit the ask more often.
 //   Orders: 48% buy / 52% sell — reflects submission-side bias where
@@ -48,7 +47,7 @@ pub const MIXED_BOOK_MEDIUM_RATIO: f64 = 0.02;
 // (ticks) and order flow (submissions) have opposing directional skew.
 const TICK_BUY_PROBABILITY: f64 = 0.52;
 const ORDER_BUY_PROBABILITY: f64 = 0.48;
-const LIMIT_ORDER_PROBABILITY: f64 = 0.85; // Section V-D.1: 85% limit / 15% market
+const LIMIT_ORDER_PROBABILITY: f64 = 0.85; // 85% limit / 15% market
 
 pub enum Message {
     Tick(Tick),
@@ -187,19 +186,19 @@ impl Scenario {
     }
 }
 
-/// Generate a single Tick message (Section V-D.1).
+/// Generate a single Tick message.
 /// 8 fields, ~57 bytes logical: fixed-size, simplest serialization case.
 fn generate_tick(rng: &mut StdRng, seq_num: u64, base_ts: u64) -> Tick {
     let instrument_idx = rng.random_range(0..INSTRUMENTS.len());
     let price_idx = rng.random_range(0..BASE_PRICES.len());
-    let price_variance = rng.random_range(-5000..=5000); // ±5K tick units (Section V-D.1)
+    let price_variance = rng.random_range(-5000..=5000); // ±5K tick units
     let quantity_base = rng.random_range(1000..100000); // range 1K–110K
     let side = if rng.random_bool(TICK_BUY_PROBABILITY) {
         Side::Buy
     } else {
         Side::Sell
     };
-    let ts_jitter = rng.random_range(0..=10000); // 0–10μs jitter (Section V-D.3)
+    let ts_jitter = rng.random_range(0..=10000); // 0–10μs jitter
 
     Tick {
         instrument_id: INSTRUMENTS[instrument_idx],
@@ -213,7 +212,7 @@ fn generate_tick(rng: &mut StdRng, seq_num: u64, base_ts: u64) -> Tick {
     }
 }
 
-/// Generate a single Order message (Section V-D.2).
+/// Generate a single Order message.
 /// 9 fields, 60–70 bytes logical: includes 2 variable-length strings
 /// (symbol 3–6 chars, client_order_id 15–22 chars).
 fn generate_order(rng: &mut StdRng, order_id: u64, base_ts: u64) -> Order {
@@ -234,7 +233,7 @@ fn generate_order(rng: &mut StdRng, order_id: u64, base_ts: u64) -> Order {
     };
     let ts_jitter = rng.random_range(0..=20000);
 
-    // client_order_id: 15–22 chars (Section V-D.4).
+    // client_order_id: 15–22 chars.
     // Format: "CLO" (3) + 8-digit id + "_" + 3–10 digit suffix = 15–22 chars.
     let id_part = rng.random_range(10000000u64..99999999);
     let suffix_len = rng.random_range(3usize..=10);
@@ -258,7 +257,7 @@ fn generate_order(rng: &mut StdRng, order_id: u64, base_ts: u64) -> Order {
     }
 }
 
-/// Generate a single OrderBook message (Section V-D.3).
+/// Generate a single OrderBook message.
 /// Nested variable-length arrays of PriceLevel (price: i64, quantity: i64).
 /// The depth is fixed: a random one would spread the latencies of S3–S5 even for
 /// a protocol whose cost per level is constant.
@@ -266,7 +265,7 @@ fn generate_order_book(rng: &mut StdRng, seq_num: u64, levels: usize, base_ts: u
     let instrument_idx = rng.random_range(0..INSTRUMENTS.len());
     let price_idx = rng.random_range(0..BASE_PRICES.len());
     let base_price = BASE_PRICES[price_idx];
-    let ts_jitter = rng.random_range(0..=50000); // 0–50μs jitter for book updates (Section V-D.3)
+    let ts_jitter = rng.random_range(0..=50000); // 0–50μs jitter for book updates
 
     let mut bids = Vec::with_capacity(levels);
     let mut asks = Vec::with_capacity(levels);

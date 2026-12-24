@@ -79,7 +79,7 @@ pub fn decode_tick(bytes: &[u8]) -> Tick {
 }
 
 /// Zero-copy access: parses buffer and reads all fields via FlatBuffers
-/// accessor methods without allocating an owned Tick (Section V-C, Table IV).
+/// accessor methods without allocating an owned Tick.
 pub fn access_tick(bytes: &[u8]) -> u64 {
     let fb = flatbuffers::root::<trading_fbs::Tick>(bytes).expect("Invalid FlatBuffers data");
     black_box(fb.instrument_id());

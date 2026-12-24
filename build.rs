@@ -40,7 +40,7 @@ fn main() {
          Ubuntu: scripts/setup_environment.sh builds the matching version",
     );
 
-    // --- Generate Protobuf Rust code from .proto schema (Section V-C) ---
+    // --- Generate Protobuf Rust code from .proto schema ---
     prost_build::Config::new()
         .out_dir(Path::new(&out_dir))
         .compile_protos(&["schemas/trading.proto"], &["schemas/"])
@@ -51,7 +51,7 @@ fn main() {
              Ubuntu: sudo apt install protobuf-compiler",
         );
 
-    // --- Build-time environment capture (Section IV-D.6) ---
+    // --- Build-time environment capture ---
     // Emit compile-time env vars for environment.rs to pick up via env!().
 
     // Cargo build profile, optimization level, and LTO setting

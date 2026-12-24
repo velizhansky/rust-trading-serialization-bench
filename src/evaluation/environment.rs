@@ -1,4 +1,4 @@
-//! Runtime environment capture and validation (Section IV-D.6).
+//! Runtime environment capture and validation.
 //!
 //! Captures CPU model, cache hierarchy, OS/kernel, Rust compiler version,
 //! CPU governor, Turbo Boost state, timer resolution, and crate versions.
@@ -29,7 +29,7 @@ pub struct EnvironmentInfo {
     /// Commit the binary was built from, with "-dirty" if the sources had changed.
     pub git_commit: String,
 
-    // Rust toolchain and optimization (Section IV-D.6)
+    // Rust toolchain and optimization
     pub rustc_version: String,
     pub cargo_profile: String,
     pub opt_level: String,
@@ -94,7 +94,7 @@ pub fn capture_environment() -> EnvironmentInfo {
         os: read_os_name(),
         kernel_version: read_kernel_version(),
 
-        // Build-time captured via env!() from build.rs (Section IV-D.6).
+        // Build-time captured via env!() from build.rs.
         git_commit: env!("BUILD_GIT_COMMIT").to_string(),
         rustc_version: env!("BUILD_RUSTC_VERSION").to_string(),
         cargo_profile: env!("BUILD_PROFILE").to_string(),

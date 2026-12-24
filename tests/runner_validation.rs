@@ -133,7 +133,7 @@ fn test_evaluate_single_run() {
 ///
 /// The throughput phase must never process more messages than the post-warmup
 /// corpus contains. This test verifies the "no wrap-around" design choice
-/// (Section IV-A.6) by asserting `throughput_processed <= post_warmup_len`
+/// by asserting `throughput_processed <= post_warmup_len`
 /// for every protocol on the smallest scenario (OrderBookSmall, 95K messages).
 #[test]
 fn test_throughput_no_wrap_around() {
@@ -146,7 +146,7 @@ fn test_throughput_no_wrap_around() {
     let runner = EvaluationRunner::new(config);
     let post_warmup_len = Scenario::OrderBookSmall.sample_count() - 5_000; // 95,000
 
-    // Run all 5 protocols on the smallest scenario to cover fast and slow paths
+    // Run all 6 protocols on the smallest scenario to cover fast and slow paths
     for protocol in ProtocolType::all() {
         let result = runner.evaluate_single_run(protocol, &Scenario::OrderBookSmall, 42, 0);
 

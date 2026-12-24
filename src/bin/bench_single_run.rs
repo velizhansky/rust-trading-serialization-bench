@@ -3,7 +3,7 @@
 //! Evaluates one (protocol, scenario, seed) combination and writes results
 //! to CSV + JSON. Designed to be invoked by the shell orchestrator
 //! (scripts/run_experiment.sh) which restarts this process between runs
-//! for clean allocator state (Section IV-C.1).
+//! for clean allocator state.
 //!
 //! Exit codes: 0 = success, 1 = invalid arguments, 2 = benchmark error.
 

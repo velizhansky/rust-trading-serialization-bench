@@ -134,7 +134,7 @@ def generate_detailed_scenario_table(
 ) -> str:
     """
     Generate detailed LaTeX table showing encode, decode, and round-trip
-    metrics separately for diagnostic analysis (Section IV-A.1).
+    metrics separately for diagnostic analysis.
     """
     scenario_results = [r for r in results if r.scenario == scenario]
     order = {p: i for i, p in enumerate(PROTOCOL_ORDER)}

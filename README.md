@@ -41,7 +41,7 @@ The design is repeated on three servers. Three more experiments measure [partial
 
 ### Servers
 
-AWS bare metal, December 2026: Ubuntu 24.04.5, Linux 7.0.0, Rust 1.94.0, benchmark code from commit `ae03f4f`.
+AWS bare metal, December 2026: Ubuntu 24.04.5, Linux 7.0.0, Rust 1.94.0.
 
 | Name | Data | Instance | Processor | Cores | L3 cache | Clock step |
 |------|------|----------|-----------|-------|----------|------------|
@@ -95,6 +95,7 @@ The files directly in `results/` are the March 2026 experiment on an Intel Core 
 │   └── run_quick_test.sh      # Quick validation: 12 runs
 ├── analysis/
 │   ├── analyze.py             # BCa bootstrap CI, composite scores, sensitivity
+│   ├── paper_tables.py        # Result tables of the paper and its supplement
 │   ├── lib/                   # Bootstrap, scoring, sensitivity, LaTeX tables
 │   ├── output/                # Generated plots and tables, a directory per server
 │   └── requirements.txt
@@ -103,7 +104,7 @@ The files directly in `results/` are the March 2026 experiment on an Intel Core 
 │   │   ├── full/              # Main experiment, 1,260 runs
 │   │   │   ├── all_runs.csv      # Raw metrics, one row per run
 │   │   │   ├── environment.json  # Captured hardware/software/config metadata
-│   │   │   ├── run_order.txt     # Randomized order of the runs
+│   │   │   ├── run_order.txt     # Planned order of the runs (randomized)
 │   │   │   └── raw_runs.zip      # Per-run CSV and JSON files
 │   │   ├── partial/           # Partial access, 1,080 runs
 │   │   ├── load/              # Cache and memory load, 1,080 runs
@@ -298,7 +299,7 @@ Protocols run on the same seeds, so runs are compared in pairs with the exact Wi
 
 The composite score is a weighted sum, and its weights are a choice. The analysis therefore repeats the ranking with TOPSIS, a weighted product and a weighted rank sum, leaves out each metric and JSON in turn, and draws random weights that keep only the priority order of a profile (for example TLP > TAR > LSC > SE and TP). Whether the ranking survives repeating the measurements is a separate question, answered by resampling the seeds with method and weights fixed.
 
-The weighted product needs every metric to be above zero, and a paired ratio needs a denominator above zero in every run. On EPYC the median LSC of SBE is 0 in S3 and S4: in most runs at least half of the recorded latencies equal the median. This is consistent with the clock step of about 10 ns and does not show that there is no spread. There the weighted product has no result, and its mean Kendall correlation covers the other five scenarios; 22 of the 105 LSC comparisons on EPYC have a test but no ratio.
+The weighted product needs every metric to be above zero, and a paired ratio needs a denominator above zero in every run. On EPYC the median LSC of SBE is 0 in S3 and S4: in most runs at least half of the recorded latencies equal the median. This is consistent with the clock step of about 10 ns and does not show that there is no spread. There the weighted product has no result, and its mean Kendall correlation covers the other five scenarios; 27 of the 105 LSC comparisons on EPYC have a test but no ratio.
 
 ### Outputs
 
@@ -313,6 +314,14 @@ In `analysis/output/<machine>/`, or directly in the output directory for a singl
 - `message_types.csv`, `partial_access.csv`, `memory_load.csv`, `network.csv`, `network_pairs.csv` — other experiments. TAR is left out where the median is below the timer step, and network p99.9 where fewer than 10 messages of a run lie above it (1,000 messages/s)
 
 In `analysis/output/` itself, for several machines: `machine_agreement.csv` and `machine_ranks.tex`, the comparison between them.
+
+### Tables of the Paper
+
+The result tables of the paper and its supplement combine the three servers. They are built from `results/` and `analysis/output/`, so run the analysis first:
+
+```bash
+python analysis/paper_tables.py --output <directory>
+```
 
 ## Data Format
 
@@ -350,7 +359,7 @@ Hardware/software metadata captured programmatically at the start of a run. This
 
 ## Measurement Procedure
 
-Each run follows a three-phase protocol (see paper, Section IV):
+Each run follows a three-phase protocol (see the methodology section of the paper):
 
 1. **Warmup** (5,000 messages) — exercises the same encode + access code path; results discarded
 2. **Throughput** — single forward pass over post-warmup messages within a 5-second window; no wrap-around; the clock is read once per 1,000 messages

@@ -1,5 +1,5 @@
 //! Protobuf serialization via prost, using types generated from
-//! schemas/trading.proto at compile time (Section V-C, Table IV).
+//! schemas/trading.proto at compile time.
 
 use crate::messages::{Order, OrderBook, OrderType, Side, Tick};
 use prost::Message;

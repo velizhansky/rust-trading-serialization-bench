@@ -1,5 +1,5 @@
 """
-BCa bootstrap confidence intervals (Section IV-C.3).
+BCa bootstrap confidence intervals.
 
 Implements bias-corrected and accelerated bootstrap for distribution-free,
 skew-robust confidence intervals on run-level summary statistics.
@@ -8,8 +8,8 @@ Input: array of R=30 run-level summary values (e.g., 30 per-run p99 values).
 Output: (point_estimate, ci_low, ci_high) at 95% confidence.
 
 BCa is chosen over percentile bootstrap because latency distributions are
-right-skewed and heavy-tailed (Section IV-C.3). The acceleration factor
-corrects for skewness in the bootstrap distribution via jackknife.
+right-skewed and heavy-tailed. The acceleration factor corrects for skewness
+in the bootstrap distribution via jackknife.
 """
 
 import numpy as np
@@ -29,7 +29,7 @@ def bca_bootstrap_ci(
     Parameters
     ----------
     data : 1D array of run-level summary statistics (typically length 30).
-    n_resamples : number of bootstrap resamples (10,000 per Section IV-C.3).
+    n_resamples : number of bootstrap resamples (10,000 in the paper).
     confidence : confidence level (0.95 for 95% CI).
     stat_fn : statistic to compute, must accept `axis` (default: median).
     rng_seed : random seed for reproducibility.

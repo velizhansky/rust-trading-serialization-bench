@@ -1,5 +1,5 @@
 """
-Sensitivity analysis (Section IV-B.4).
+Sensitivity analysis.
 
 Two methods to assess whether protocol rankings are robust to weight choice:
 

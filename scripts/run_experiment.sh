@@ -4,8 +4,8 @@ set -euo pipefail
 # =============================================================================
 # Full Experiment Orchestrator
 # Runs 6 protocols × 7 scenarios × 30 seeds = 1,260 independent benchmark runs.
-# Each run is a separate process to ensure clean allocator state (Section IV-C.1).
-# CPU pinned to core 2 via taskset (Section IV-D.1).
+# Each run is a separate process to ensure clean allocator state.
+# CPU pinned to core 2 via taskset.
 # =============================================================================
 
 # --- Defaults ----------------------------------------------------------------

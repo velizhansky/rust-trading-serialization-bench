@@ -1,11 +1,11 @@
-//! Metrics, recorders, and run-level result types (Section IV-A).
+//! Metrics, recorders, and run-level result types.
 //!
 //! Paper metrics computed from these structures:
-//! - TLP (Tail Latency Profile) = `p99_ns` of round-trip (Section IV-A.2)
-//! - TAR (Tail Amplification Ratio) = `tail_amplification_p99` = p99/p50 (Section IV-A.3)
-//! - LSC (Latency Stability Coefficient) = `lsc` = MAD/median (Section IV-A.4)
-//! - SE  (Size Efficiency) = `median_bytes` (Section IV-A.5)
-//! - TP  (Throughput) = `throughput_msg_per_sec` over 5s window (Section IV-A.6)
+//! - TLP (Tail Latency Profile) = `p99_ns` of round-trip
+//! - TAR (Tail Amplification Ratio) = `tail_amplification_p99` = p99/p50
+//! - LSC (Latency Stability Coefficient) = `lsc` = MAD/median
+//! - SE  (Size Efficiency) = `median_bytes`
+//! - TP  (Throughput) = `throughput_msg_per_sec` over 5s window
 
 use hdrhistogram::Histogram;
 use serde::Serialize;
@@ -19,20 +19,20 @@ pub struct LatencyStats {
     pub median_ns: u64, // p50 — used as TAR denominator
     pub p90_ns: u64,
     pub p95_ns: u64,
-    pub p99_ns: u64,   // TLP primary metric (Section IV-A.2)
+    pub p99_ns: u64,   // TLP primary metric
     pub p999_ns: u64,  // reported but not in composite score
     pub p9999_ns: u64, // reported but not in composite score
     pub min_ns: u64,
     pub max_ns: u64,
     pub std_dev_ns: f64,
-    pub jitter_coefficient: f64, // CV = σ/μ — reported for prior-work comparability (Section IV-A.4)
-    pub lsc: f64,                // LSC = MAD/median — primary stability metric (Section IV-A.4)
+    pub jitter_coefficient: f64, // CV = σ/μ — reported for prior-work comparability
+    pub lsc: f64,                // LSC = MAD/median — primary stability metric
     pub sample_count: u64,
     /// Share of samples that read as 0 ns. Above zero only if the clock is coarse.
     pub zero_share: f64,
     // The ratios and `lsc` are NaN (null in JSON) if the median is 0 ns.
-    pub tail_amplification_p99: f64, // TAR = p99/p50 (Section IV-A.3)
-    pub tail_amplification_p999: f64, // diagnostic: p99.9/p50
+    pub tail_amplification_p99: f64,   // TAR = p99/p50
+    pub tail_amplification_p999: f64,  // diagnostic: p99.9/p50
     pub tail_amplification_p9999: f64, // diagnostic: p99.99/p50
 }
 
@@ -98,10 +98,10 @@ pub struct RunResult {
     pub measured_messages: usize,
 }
 
-/// Records latency samples into an HDR histogram (Section IV-D.3).
+/// Records latency samples into an HDR histogram.
 ///
 /// HDR Histogram configured with 3 significant digits of precision,
-/// supporting range from 1 ns to ~3.6 seconds (Section IV-D.3).
+/// supporting range from 1 ns to ~3.6 seconds.
 ///
 /// `new_with_raw()` additionally stores raw nanosecond values in a Vec
 /// for exact MAD/median (LSC) computation. Used only for the round-trip
@@ -114,7 +114,7 @@ pub struct LatencyRecorder {
 impl LatencyRecorder {
     pub fn new() -> Self {
         Self {
-            // 3 significant digits per Section IV-D.3
+            // 3 significant digits
             histogram: Histogram::<u64>::new(3).expect("Failed to create histogram"),
             raw_values: None,
         }
@@ -167,7 +167,7 @@ impl LatencyRecorder {
 
         let jitter_coefficient = if mean > 0.0 { std_dev / mean } else { 0.0 };
 
-        // LSC = MAD / median (Section IV-A.4). Computed from raw values when
+        // LSC = MAD / median. Computed from raw values when
         // available (round-trip recorder). Falls back to CV (σ/μ) for encode/decode
         // recorders where raw values are not stored.
         let lsc = match &self.raw_values {
@@ -205,7 +205,7 @@ impl LatencyRecorder {
     }
 }
 
-/// Compute Latency Stability Coefficient (Section IV-A.4):
+/// Compute Latency Stability Coefficient:
 ///   LSC = MAD / median,  where MAD = median(|x_i − median(x)|).
 /// MAD is robust to heavy tails (unlike σ in CV), avoiding circular
 /// dependency on the tail behavior being measured. `median` must not be 0.

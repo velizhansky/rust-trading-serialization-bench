@@ -14,7 +14,7 @@ pub fn decode_tick(bytes: &[u8]) -> Tick {
 }
 
 /// Zero-copy access: validates buffer and traverses all fields via archived
-/// view without allocating an owned Tick (Section V-C, Table IV: zero-copy access model).
+/// view without allocating an owned Tick (zero-copy access model).
 /// Returns instrument_id for optional correctness spot-checks.
 pub fn access_tick(bytes: &[u8]) -> u64 {
     let archived =

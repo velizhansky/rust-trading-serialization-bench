@@ -1,5 +1,4 @@
-//! Benchmark runner implementing the three-phase measurement procedure
-//! from Section IV-D:
+//! Benchmark runner implementing the three-phase measurement procedure:
 //!
 //!   Phase 1 — Warmup (5,000 messages, excluded from measurement)
 //!   Phase 2 — Throughput (single forward pass, up to 5-second window, immediately after warmup)
@@ -7,7 +6,7 @@
 //!
 //! Each invocation of `evaluate_single_run` measures one (protocol, scenario, seed)
 //! combination. The shell orchestrator (scripts/run_experiment.sh) restarts the
-//! process between runs for clean allocator state (Section IV-C.1).
+//! process between runs for clean allocator state.
 
 use crate::evaluation::metrics::{
     LatencyRecorder, MessageTypeStats, ProtocolMetrics, RunResult, SizeRecorder,
@@ -18,11 +17,11 @@ use crate::protocols::{self, EncodedMessage};
 use std::hint::black_box;
 use std::time::{Duration, Instant};
 
-/// Warmup iterations excluded from measurement (Section IV-C.2).
+/// Warmup iterations excluded from measurement.
 /// Pilot experiments confirmed stabilization within first 5,000 iterations.
 const WARMUP_MESSAGES: usize = 5_000;
 
-/// Throughput measurement window in seconds (Section IV-A.6).
+/// Throughput measurement window in seconds.
 /// Single forward pass; corpus may be exhausted before deadline for small scenarios.
 const THROUGHPUT_DURATION_SECS: u64 = 5;
 
@@ -219,9 +218,9 @@ impl EvaluationRunner {
 
     /// Evaluate a single (protocol, scenario, seed) combination.
     ///
-    /// Measurement order (Section IV-D, Figure 2):
+    /// Measurement order:
     ///   1. Warmup — first `WARMUP_MESSAGES` messages, encode+decode, results discarded
-    ///   2. Throughput — immediately after warmup (Section IV-A.6), 5s continuous window
+    ///   2. Throughput — immediately after warmup, 5s continuous window
     ///   3. Latency — remaining messages, per-message timing into 3 HDR histograms
     ///
     /// The throughput phase runs BEFORE latency to match the paper specification:
@@ -250,7 +249,7 @@ impl EvaluationRunner {
         // Phase 1: Warmup — first WARMUP_MESSAGES messages
         self.warmup(protocol, &messages[..WARMUP_MESSAGES]);
 
-        // Phase 2: Throughput — immediately after warmup (per Section IV-A.6).
+        // Phase 2: Throughput — immediately after warmup.
         // Single forward pass over post-warmup messages, no wrap-around.
         let post_warmup = &messages[WARMUP_MESSAGES..];
         let (
@@ -267,9 +266,9 @@ impl EvaluationRunner {
         );
 
         // Phase 3: Latency measurement — messages after warmup.
-        // Three separate HDR histograms per Section IV-D.3.
+        // Three separate HDR histograms.
         // Round-trip recorder stores raw values for exact LSC (MAD/median) computation.
-        // Every message is measured individually (no subsampling — Section IV-D.4).
+        // Every message is measured individually (no subsampling).
         let mut encode_latency = LatencyRecorder::new();
         let mut decode_latency = LatencyRecorder::new();
         let mut roundtrip_latency = LatencyRecorder::new_with_raw();
@@ -325,7 +324,7 @@ impl EvaluationRunner {
     }
 
     /// Warmup phase: exercises the same encode + access path that the
-    /// throughput and latency phases measure (Section IV-C.2).
+    /// throughput and latency phases measure.
     ///
     /// For traditional protocols (JSON, Bincode, Protobuf) access_* performs
     /// full deserialization. For zero-copy protocols (rkyv, FlatBuffers, SBE)
@@ -369,7 +368,7 @@ impl EvaluationRunner {
     }
 
     /// Throughput measurement: single forward pass over post-warmup corpus
-    /// within a 5-second deadline (Section IV-A.6).
+    /// within a 5-second deadline.
     ///
     /// **No wrap-around**: messages are consumed exactly once. If the corpus is
     /// exhausted before the deadline, the actual elapsed time is used to compute
@@ -397,7 +396,7 @@ impl EvaluationRunner {
         let mut total_bytes = 0usize;
         let mut total_messages = 0usize;
 
-        // Single forward pass — no wrap-around (Section IV-A.6).
+        // Single forward pass — no wrap-around.
         // Uses access_* (zero-copy for rkyv/FB/SBE) to match latency measurement semantics.
         for message in messages {
             if total_messages.is_multiple_of(THROUGHPUT_CLOCK_INTERVAL)
@@ -442,7 +441,7 @@ impl EvaluationRunner {
     }
 
     /// Benchmark a single Tick message: encode + access (decode for traditional,
-    /// zero-copy field traversal for rkyv/FlatBuffers/SBE — Section V-C, Table IV).
+    /// zero-copy field traversal for rkyv/FlatBuffers/SBE).
     fn bench_tick(
         &self,
         protocol: ProtocolType,
@@ -604,7 +603,7 @@ impl EvaluationRunner {
         }
     }
 
-    // --- Zero-copy access methods (Section V-C, Table IV) ---
+    // --- Zero-copy access methods ---
     // For traditional protocols (JSON, Bincode, Protobuf): full deserialization.
     // For zero-copy protocols (rkyv, FlatBuffers, SBE): buffer validation (SBE: bounds
     // checks only) + field traversal without allocating owned structures.
