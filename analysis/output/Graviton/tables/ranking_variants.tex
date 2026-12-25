@@ -8,11 +8,11 @@ Variant & S1 & S2 & S3 & S4 & S5 & S6 & S7 & $\tau$ \\
 \hline
 \multicolumn{9}{l}{\textbf{Tail-Sensitive}} \\
   Weighted sum & SBE & SBE & SBE & rkyv & SBE & rkyv & rkyv & 1.00 \\
-  TOPSIS & SBE & SBE & SBE & SBE & SBE & rkyv & rkyv & 0.77 \\
-  Weighted product & SBE & SBE & SBE & SBE & SBE & rkyv & rkyv & 0.73 \\
-  Rank sum & SBE & SBE & SBE & rkyv & SBE & rkyv & rkyv & 0.85 \\
+  TOPSIS & SBE & SBE & SBE & SBE & SBE & rkyv & rkyv & 0.75 \\
+  Weighted product & SBE & SBE & SBE & SBE & SBE & rkyv & rkyv & 0.71 \\
+  Rank sum & SBE & SBE & SBE & rkyv & SBE & rkyv & rkyv & 0.87 \\
   Without TLP & SBE & JSON & SBE & JSON & Bincode & rkyv & rkyv & 0.62 \\
-  Without TAR & SBE & SBE & SBE & SBE & SBE & SBE & SBE & 0.73 \\
+  Without TAR & SBE & SBE & SBE & SBE & SBE & SBE & SBE & 0.71 \\
   Without LSC & SBE & SBE & SBE & rkyv & SBE & rkyv & rkyv & 0.73 \\
   Without SE & SBE & SBE & SBE & rkyv & SBE & rkyv & rkyv & 0.92 \\
   Without TP & SBE & rkyv & SBE & rkyv & Bincode & rkyv & rkyv & 0.92 \\
@@ -21,26 +21,26 @@ Variant & S1 & S2 & S3 & S4 & S5 & S6 & S7 & $\tau$ \\
 \multicolumn{9}{l}{\textbf{Balanced}} \\
   Weighted sum & SBE & SBE & SBE & rkyv & SBE & rkyv & rkyv & 1.00 \\
   TOPSIS & SBE & SBE & SBE & SBE & SBE & rkyv & rkyv & 0.79 \\
-  Weighted product & SBE & SBE & SBE & SBE & SBE & rkyv & rkyv & 0.75 \\
-  Rank sum & SBE & SBE & SBE & rkyv & SBE & rkyv & rkyv & 0.79 \\
+  Weighted product & SBE & SBE & SBE & SBE & SBE & rkyv & rkyv & 0.77 \\
+  Rank sum & SBE & SBE & SBE & rkyv & SBE & rkyv & rkyv & 0.84 \\
   Without TLP & SBE & SBE & SBE & rkyv & Bincode & SBE & SBE & 0.73 \\
-  Without TAR & rkyv & SBE & SBE & SBE & SBE & SBE & SBE & 0.77 \\
-  Without LSC & SBE & SBE & SBE & rkyv & SBE & SBE & SBE & 0.77 \\
-  Without SE & SBE & SBE & SBE & rkyv & SBE & rkyv & rkyv & 0.77 \\
-  Without TP & SBE & rkyv & SBE & rkyv & Bincode & rkyv & rkyv & 0.90 \\
-  Without JSON & SBE & SBE & SBE & rkyv & Bincode & rkyv & rkyv & 0.89 \\
+  Without TAR & SBE & SBE & SBE & SBE & SBE & SBE & SBE & 0.79 \\
+  Without LSC & SBE & SBE & SBE & rkyv & SBE & SBE & SBE & 0.79 \\
+  Without SE & SBE & SBE & SBE & rkyv & SBE & SBE & SBE & 0.75 \\
+  Without TP & SBE & rkyv & SBE & Bincode & Bincode & rkyv & rkyv & 0.89 \\
+  Without JSON & SBE & SBE & SBE & rkyv & Bincode & rkyv & rkyv & 0.86 \\
 \hline
 \multicolumn{9}{l}{\textbf{Throughput-Oriented}} \\
   Weighted sum & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 1.00 \\
-  TOPSIS & rkyv & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.89 \\
-  Weighted product & SBE & SBE & SBE & rkyv & rkyv & rkyv & rkyv & 0.92 \\
-  Rank sum & SBE & SBE & SBE & rkyv & rkyv = SBE & rkyv = SBE & rkyv = SBE & 0.81 \\
-  Without TLP & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.92 \\
+  TOPSIS & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.90 \\
+  Weighted product & SBE & SBE & SBE & rkyv & rkyv & rkyv & rkyv & 0.89 \\
+  Rank sum & SBE & SBE & SBE & rkyv & rkyv = SBE & rkyv = SBE & rkyv = SBE & 0.85 \\
+  Without TLP & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.98 \\
   Without TAR & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.90 \\
-  Without LSC & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.90 \\
-  Without SE & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.83 \\
+  Without LSC & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.94 \\
+  Without SE & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.81 \\
   Without TP & SBE & SBE & SBE & Bincode & Bincode & rkyv & rkyv & 0.73 \\
-  Without JSON & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.80 \\
+  Without JSON & SBE & SBE & SBE & rkyv & rkyv & SBE & SBE & 0.89 \\
 \hline
 \end{tabular}
 \end{table*}

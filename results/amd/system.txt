@@ -16,7 +16,7 @@ Frequency boost:                         disabled
 CPU(s) scaling MHz:                      70%
 CPU max MHz:                             3703.3760
 CPU min MHz:                             1500.0000
-BogoMIPS:                                5199.64
+BogoMIPS:                                5199.84
 Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good amd_lbr_v2 nopl xtopology nonstop_tsc cpuid extd_apicid aperfmperf rapl pni pclmulqdq monitor ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt aes xsave avx f16c rdrand lahf_lm cmp_legacy svm extapic cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw ibs skinit wdt tce topoext perfctr_core perfctr_nb bpext perfctr_llc mwaitx cpuid_fault cpb cat_l3 cdp_l3 hw_pstate ssbd mba perfmon_v2 ibrs ibpb stibp vmmcall fsgsbase bmi1 avx2 smep bmi2 erms invpcid cqm rdt_a avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves cqm_llc cqm_occup_llc cqm_mbm_total cqm_mbm_local user_shstk avx512_bf16 clzero irperf xsaveerptr rdpru wbnoinvd amd_ppin cppc arat npt lbrv svm_lock nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold avic v_vmsave_vmload vgif x2avic v_spec_ctrl vnmi avx512vbmi umip pku ospke avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq la57 rdpid overflow_recov succor smca fsrm flush_l1d sev sev_es sev_snp debug_swap
 Virtualization:                          AMD-V
 L1d cache:                               6 MiB (192 instances)
@@ -45,14 +45,14 @@ Vulnerability Srbds:                     Not affected
 Vulnerability Tsa:                       Mitigation; Clear CPU buffers
 Vulnerability Tsx async abort:           Not affected
 Vulnerability Vmscape:                   Mitigation; IBPB before exit to userspace
-Linux ip-172-31-6-102 7.0.0-1021-aws #22~24.04.1-Ubuntu SMP PREEMPT Wed Dec  2 14:32:18 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+Linux ip-172-31-9-72 7.0.0-1021-aws #22~24.04.1-Ubuntu SMP PREEMPT Wed Dec  2 14:32:18 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
 available: 2 nodes (0-1)
 node 0 cpus: 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95
 node 0 size: 192413 MB
-node 0 free: 186287 MB
+node 0 free: 187219 MB
 node 1 cpus: 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 146 147 148 149 150 151 152 153 154 155 156 157 158 159 160 161 162 163 164 165 166 167 168 169 170 171 172 173 174 175 176 177 178 179 180 181 182 183 184 185 186 187 188 189 190 191
 node 1 size: 192640 MB
-node 1 free: 186962 MB
+node 1 free: 186073 MB
 node distances:
 node   0   1 
   0:  10  32 
@@ -70,7 +70,7 @@ node   0   1
 /sys/devices/system/cpu/cpu2/cpufreq/bios_limit: 2600000
 /sys/devices/system/cpu/cpu2/cpufreq/boost: 0
 /sys/devices/system/cpu/cpu2/cpufreq/cpb: 0
-/sys/devices/system/cpu/cpu2/cpufreq/cpuinfo_avg_freq: 2594838
+/sys/devices/system/cpu/cpu2/cpufreq/cpuinfo_avg_freq: 2600000
 /sys/devices/system/cpu/cpu2/cpufreq/cpuinfo_cur_freq: 2600000
 /sys/devices/system/cpu/cpu2/cpufreq/cpuinfo_max_freq: 3703376
 /sys/devices/system/cpu/cpu2/cpufreq/cpuinfo_min_freq: 1500000
@@ -80,7 +80,7 @@ node   0   1
 /sys/devices/system/cpu/cpu2/cpufreq/scaling_available_frequencies: 2600000 2000000 1500000 
 /sys/devices/system/cpu/cpu2/cpufreq/scaling_available_governors: conservative ondemand userspace powersave performance schedutil 
 /sys/devices/system/cpu/cpu2/cpufreq/scaling_boost_frequencies: 
-/sys/devices/system/cpu/cpu2/cpufreq/scaling_cur_freq: 2595462
+/sys/devices/system/cpu/cpu2/cpufreq/scaling_cur_freq: 2600000
 /sys/devices/system/cpu/cpu2/cpufreq/scaling_driver: acpi-cpufreq
 /sys/devices/system/cpu/cpu2/cpufreq/scaling_governor: performance
 /sys/devices/system/cpu/cpu2/cpufreq/scaling_max_freq: 2600000

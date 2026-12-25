@@ -49,8 +49,6 @@ AWS bare metal, December 2026: Ubuntu 24.04.5, Linux 7.0.0, Rust 1.94.0.
 | EPYC | `results/amd/` | `c7a.metal-48xl` | AMD EPYC 9R14, two sockets | 2 × 96 | 32 MB per 8 cores | 10 ns |
 | Graviton | `results/arm/` | `c7g.metal` | AWS Graviton3 (Neoverse V1) | 64 | 32 MB | 1 ns |
 
-The files directly in `results/` are the March 2026 experiment on an Intel Core i7-8700: 5 protocols without SBE, 1,050 runs, an older version of the code. They are kept for reference and are not used in `analysis/output/`. `results/xeon/march_code/` is that version of the code (commit `5b17863`) on the new Xeon, which separates the effect of the code changes from that of the hardware.
-
 ## Repository Structure
 
 ```
@@ -100,18 +98,16 @@ The files directly in `results/` are the March 2026 experiment on an Intel Core 
 │   ├── output/                # Generated plots and tables, a directory per server
 │   └── requirements.txt
 ├── results/
-│   ├── xeon/, amd/, arm/      # One directory per server
-│   │   ├── full/              # Main experiment, 1,260 runs
-│   │   │   ├── all_runs.csv      # Raw metrics, one row per run
-│   │   │   ├── environment.json  # Captured hardware/software/config metadata
-│   │   │   ├── run_order.txt     # Planned order of the runs (randomized)
-│   │   │   └── raw_runs.zip      # Per-run CSV and JSON files
-│   │   ├── partial/           # Partial access, 1,080 runs
-│   │   ├── load/              # Cache and memory load, 1,080 runs
-│   │   ├── net/, net_load/    # Network, 1,260 and 210 runs (Xeon only)
-│   │   ├── march_code/        # March 2026 code, 1,050 runs (Xeon only)
-│   │   └── system.txt, setup.log  # Processor, kernel and memory details, setup output
-│   └── all_runs.csv, ...      # March 2026 experiment
+│   └── xeon/, amd/, arm/      # One directory per server
+│       ├── full/              # Main experiment, 1,260 runs
+│       │   ├── all_runs.csv      # Raw metrics, one row per run
+│       │   ├── environment.json  # Captured hardware/software/config metadata
+│       │   ├── run_order.txt     # Planned order of the runs (randomized)
+│       │   └── raw_runs.zip      # Per-run CSV and JSON files
+│       ├── partial/           # Partial access, 1,080 runs
+│       ├── load/              # Cache and memory load, 1,080 runs
+│       ├── net/, net_load/    # Network, 1,260 and 210 runs (Xeon only)
+│       └── system.txt, setup.log  # Processor, kernel and memory details, setup output
 ├── build.rs                   # FlatBuffers/Protobuf codegen + build-time env capture
 ├── Cargo.toml
 └── Cargo.lock                 # Pinned dependency versions for reproducibility
@@ -299,7 +295,7 @@ Protocols run on the same seeds, so runs are compared in pairs with the exact Wi
 
 The composite score is a weighted sum, and its weights are a choice. The analysis therefore repeats the ranking with TOPSIS, a weighted product and a weighted rank sum, leaves out each metric and JSON in turn, and draws random weights that keep only the priority order of a profile (for example TLP > TAR > LSC > SE and TP). Whether the ranking survives repeating the measurements is a separate question, answered by resampling the seeds with method and weights fixed.
 
-The weighted product needs every metric to be above zero, and a paired ratio needs a denominator above zero in every run. On EPYC the median LSC of SBE is 0 in S3 and S4: in most runs at least half of the recorded latencies equal the median. This is consistent with the clock step of about 10 ns and does not show that there is no spread. There the weighted product has no result, and its mean Kendall correlation covers the other five scenarios; 27 of the 105 LSC comparisons on EPYC have a test but no ratio.
+The weighted product needs every metric to be above zero, and a paired ratio needs a denominator above zero in every run. On EPYC the median LSC is 0 for SBE in S3 and S4 and for rkyv in S3: in most runs at least half of the recorded latencies equal the median. This is consistent with the clock step of about 10 ns and does not show that there is no spread. There the weighted product has no result, and its mean Kendall correlation covers the other five scenarios; 34 of the 105 LSC comparisons on EPYC have a test but no ratio.
 
 ### Outputs
 
@@ -339,11 +335,11 @@ Each row represents one benchmark run:
 | `throughput_msg_sec`, `throughput_bytes_sec` | Throughput (2 columns) |
 | `throughput_corpus_exhausted`, `throughput_processed` | Throughput diagnostics (2 columns) |
 | `total_messages`, `warmup_messages`, `measured_messages` | Message counts (3 columns) |
-| `access_mode` | `full` or `partial`; absent in the March 2026 data, which is all `full` |
-| `load_cores` | Neighbouring cores under memory load, 0 in the main experiment; absent in the March 2026 data |
-| `encode_zero_share`, `decode_zero_share`, `rt_zero_share` | Share of messages the clock measured as 0 ns; absent in the March 2026 data |
+| `access_mode` | `full` or `partial` |
+| `load_cores` | Neighbouring cores under memory load, 0 in the main experiment |
+| `encode_zero_share`, `decode_zero_share`, `rt_zero_share` | Share of messages the clock measured as 0 ns |
 
-TAR and LSC divide by the median. If it is 0 ns, below the clock step, they are `NaN`, and the analysis leaves the scenario out of the ranking and the protocol out of the tests of these metrics. The March 2026 data has no such runs.
+TAR and LSC divide by the median. If it is 0 ns, below the clock step, they are `NaN`, and the analysis leaves the scenario out of the ranking and the protocol out of the tests of these metrics.
 
 ### Per-run JSON files
 

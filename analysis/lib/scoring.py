@@ -92,7 +92,6 @@ class ProtocolScenarioResult:
 def load_runs(csv_path: str) -> pd.DataFrame:
     """Load all_runs.csv of the main experiment, refusing runs of another one."""
     df = pd.read_csv(csv_path)
-    # The March 2026 data has neither column.
     if (df.get("access_mode", pd.Series("full", df.index)) != "full").any():
         raise ValueError(f"{csv_path}: contains runs with partial access")
     if (df.get("load_cores", pd.Series(0, df.index)) > 0).any():
@@ -102,8 +101,7 @@ def load_runs(csv_path: str) -> pd.DataFrame:
 
 def drop_undefined_ratios(df: pd.DataFrame) -> pd.DataFrame:
     """
-    Ratios to a zero median become missing. The benchmark writes them so itself;
-    data before December 2026 has 1 for TAR and 0 for LSC, which look perfect.
+    Ratios to a zero median become missing, as the benchmark itself writes them.
     """
     df = df.copy()
     for phase in ["encode", "decode", "rt"]:
@@ -155,7 +153,6 @@ def validate_runs(df: pd.DataFrame) -> list[str]:
                 f"  {p}/{s}: median round-trip is 0 ns in {zero} runs, below the clock step: "
                 f"no TAR and LSC, and no ranking for this scenario"
             )
-        # The March 2026 data has no zero shares; its clock never returned 0.
         coarse = [
             f"{phase} {group[f'{phase}_zero_share'].median():.0%}"
             for phase in ["encode", "decode", "rt"]

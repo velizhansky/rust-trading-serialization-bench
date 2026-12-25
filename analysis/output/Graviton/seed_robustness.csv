@@ -2,7 +2,7 @@ profile,scenario,winner,kept_fraction
 tail_sensitive,tick,sbe,1.0
 balanced,tick,sbe,1.0
 throughput_oriented,tick,sbe,1.0
-tail_sensitive,order,sbe,0.7083
+tail_sensitive,order,sbe,1.0
 balanced,order,sbe,1.0
 throughput_oriented,order,sbe,1.0
 tail_sensitive,book_small,sbe,1.0
@@ -15,8 +15,8 @@ tail_sensitive,book_large,sbe,1.0
 balanced,book_large,sbe,1.0
 throughput_oriented,book_large,rkyv,1.0
 tail_sensitive,mixed,rkyv,1.0
-balanced,mixed,rkyv,0.9306
-throughput_oriented,mixed,sbe,0.9996
+balanced,mixed,rkyv,0.6498
+throughput_oriented,mixed,sbe,1.0
 tail_sensitive,burst,rkyv,1.0
-balanced,burst,rkyv,0.986
+balanced,burst,rkyv,0.9456
 throughput_oriented,burst,sbe,0.9999

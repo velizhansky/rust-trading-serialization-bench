@@ -31,4 +31,3 @@ __pycache__/
 # macOS
 .DS_Store
 src/.DS_Store
-/results/raw_runs/

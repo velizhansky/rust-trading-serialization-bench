@@ -139,10 +139,12 @@ def tail_latency(results, scenario, plots_dir):
         for p in protocols
     ])
     ax.hlines(y, medians.min(axis=1), medians.max(axis=1), color="#CCCCCC", linewidth=1.3)
-    # p99.9 and p99.99 can coincide, so they sit slightly above and below the line.
+    # Where p99.9 and p99.99 nearly coincide, they sit slightly above and below the line.
+    crowded = (medians[:, 3] < 1.5 * medians[:, 2]).any()
+    shifts = {"p99.9": -0.13, "p99.99": 0.13} if crowded else {}
     for i, (label, _, color, marker) in enumerate(PERCENTILES):
-        shift = {"p99.9": -0.13, "p99.99": 0.13}.get(label, 0)
-        ax.plot(medians[:, i], y + shift, marker, color=color, label=label, markersize=5)
+        y_marker = y + shifts.get(label, 0)
+        ax.plot(medians[:, i], y_marker, marker, color=color, label=label, markersize=5)
     _log_axis(ax.xaxis)
     ax.set_yticks(y, [_label(p) for p in protocols])
     ax.set_ylim(len(protocols) - 0.5, -0.5)

@@ -21,10 +21,10 @@
   "bench_core": 2,
   "bench_core_threads": "2",
   "clocksource": "arch_sys_counter",
-  "timer_resolution_ns": 30,
+  "timer_resolution_ns": 29,
   "clock_step_ns": 1,
   "empty_interval_p50_ns": 31,
-  "empty_interval_mean_ns": 31.30135,
+  "empty_interval_mean_ns": 31.55286,
   "empty_interval_zero_share": 0.0,
   "serde_json_version": "1.0.149",
   "bincode_version": "2.0.4",
@@ -35,6 +35,6 @@
   "warmup_messages": 5000,
   "throughput_window_secs": 5,
   "hdr_significant_digits": 3,
-  "hostname": "ip-172-31-0-17",
-  "capture_timestamp": "2026-12-24T12:39:22.244963938+00:00"
+  "hostname": "ip-172-31-13-147",
+  "capture_timestamp": "2026-12-24T19:30:32.126499739+00:00"
 }

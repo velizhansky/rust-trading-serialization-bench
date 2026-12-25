@@ -24,7 +24,7 @@
   "timer_resolution_ns": 30,
   "clock_step_ns": 10,
   "empty_interval_p50_ns": 30,
-  "empty_interval_mean_ns": 33.20123000000001,
+  "empty_interval_mean_ns": 33.31520999999999,
   "empty_interval_zero_share": 0.0,
   "serde_json_version": "1.0.149",
   "bincode_version": "2.0.4",
@@ -35,6 +35,6 @@
   "warmup_messages": 5000,
   "throughput_window_secs": 5,
   "hdr_significant_digits": 3,
-  "hostname": "ip-172-31-2-69",
-  "capture_timestamp": "2026-12-24T13:38:39.518909691+00:00"
+  "hostname": "ip-172-31-9-72",
+  "capture_timestamp": "2026-12-24T19:30:07.724825658+00:00"
 }
